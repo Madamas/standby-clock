@@ -40,14 +40,11 @@ import app.standbyclock.R
 import app.standbyclock.data.CalendarInfo
 import app.standbyclock.data.CalendarSource
 import app.standbyclock.data.PermissionsUi
-import app.standbyclock.data.PhotoSource
 import app.standbyclock.data.SettingsStore
 import app.standbyclock.data.WeatherSource
-import app.standbyclock.model.Albums
 import app.standbyclock.model.AppPermission
 import app.standbyclock.model.AppSettings
 import app.standbyclock.model.TempUnit
-import app.standbyclock.standby.albumName
 import app.standbyclock.standby.appLocale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,11 +54,8 @@ import kotlinx.coroutines.withContext
 fun DataScreen(settings: AppSettings, permissions: PermissionsUi, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val calendarAllowed = AppPermission.Calendar in permissions.granted
-    val photosAllowed = AppPermission.Photos in permissions.granted
     var calendars by remember { mutableStateOf(emptyList<CalendarInfo>()) }
-    var albums by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(calendarAllowed) { calendars = withContext(Dispatchers.IO) { CalendarSource.calendars(ctx) } }
-    LaunchedEffect(photosAllowed) { albums = PhotoSource.albums(ctx) }
 
     SettingsPage(title = stringResource(R.string.home_nav_data), onBack = onBack) {
         if (Build.VERSION.SDK_INT >= 33) {
@@ -108,31 +102,10 @@ fun DataScreen(settings: AppSettings, permissions: PermissionsUi, onBack: () -> 
             }
         }
 
-        item {
-            Section(stringResource(R.string.data_photos)) {
-                if (!photosAllowed) {
-                    FilledTonalButton(onClick = { permissions.request(AppPermission.Photos) }, modifier = Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.data_allow_photos))
-                    }
-                } else {
-                    ChoiceRow(stringResource(R.string.data_album), listOf(Albums.FAVOURITES, Albums.ALL) + albums, settings.photoAlbum, { albumName(it) }) { a ->
-                        SettingsStore.update { it.copy(photoAlbum = a) }
-                    }
-                }
-                ChoiceRow(
-                    stringResource(R.string.data_photo_interval),
-                    listOf(30, 60, 300),
-                    settings.photoIntervalSeconds,
-                    { if (it < 60) stringResource(R.string.unit_seconds, it) else stringResource(R.string.unit_minutes, it / 60) },
-                ) { s ->
-                    SettingsStore.update { it.copy(photoIntervalSeconds = s) }
-                }
-            }
-        }
+        item { PhotosSection(settings, permissions) }
 
         item { WorldClockSection(settings) }
 
-        item { PrivacySection(settings, permissions) }
     }
 }
 

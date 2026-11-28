@@ -1,6 +1,5 @@
 package app.standbyclock.standby
 
-import android.net.Uri
 import android.util.Size
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -48,7 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.standbyclock.R
+import app.standbyclock.data.ImmichSource
 import app.standbyclock.data.PhotoSource
+import app.standbyclock.model.PhotoSourceType
+import androidx.core.net.toUri
+import kotlinx.coroutines.async
 import app.standbyclock.data.Permissions
 import app.standbyclock.data.WeatherState
 import app.standbyclock.model.Albums
@@ -74,23 +77,52 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
     val ctx = LocalContext.current
     val locale = appLocale()
     val window = LocalWindowInfo.current.containerSize
-    val allowed = Permissions.isGranted(ctx, AppPermission.Photos)
-    var uris by remember { mutableStateOf<List<Uri>?>(null) }
+    val immich = settings.photoSource == PhotoSourceType.Immich
+    val allowed = immich || Permissions.isGranted(ctx, AppPermission.Photos)
+    // Content URIs of phone photos, or Immich asset ids.
+    var items by remember { mutableStateOf<List<String>?>(null) }
     var photo by remember { mutableStateOf<ImageBitmap?>(null) }
+    var immichAlbum by remember { mutableStateOf<String?>(null) }
+    var immichProblem by remember { mutableStateOf<ImmichSource.Result?>(null) }
 
-    LaunchedEffect(settings.photoAlbum, allowed) {
-        uris = if (allowed) PhotoSource.photos(ctx, settings.photoAlbum) else emptyList()
-    }
-    LaunchedEffect(uris, settings.photoIntervalSeconds) {
-        val list = uris?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
-        val target = Size(window.width.coerceAtLeast(1), window.height.coerceAtLeast(1))
-        var i = 0
+    LaunchedEffect(settings.photoSource, settings.photoAlbum, settings.immichLink, settings.immichPassword, allowed) {
+        items = null
+        if (!immich) {
+            items = if (allowed) PhotoSource.photos(ctx, settings.photoAlbum).map { it.toString() } else emptyList()
+            return@LaunchedEffect
+        }
+        // StandBy can stay open for days: look for new photos in the album every few hours.
         while (true) {
-            PhotoSource.load(ctx, list[i % list.size], target)?.let { photo = it.asImageBitmap() }
+            val r = ImmichSource.album(ctx, settings.immichLink, settings.immichPassword)
+            if (r is ImmichSource.Result.Ok) {
+                immichAlbum = r.album
+                immichProblem = null
+                if (items?.toSet() != r.ids.toSet()) items = r.ids.shuffled()
+            } else {
+                immichProblem = r
+                if (items == null) items = emptyList()
+            }
+            delay(if (r is ImmichSource.Result.Ok) 6 * 60 * 60_000L + 60_000L else 5 * 60_000L)
+        }
+    }
+    LaunchedEffect(items, settings.photoIntervalSeconds) {
+        val list = items?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        val target = Size(window.width.coerceAtLeast(1), window.height.coerceAtLeast(1))
+        suspend fun load(i: Int) = if (immich) {
+            ImmichSource.load(ctx, settings.immichLink, list[i % list.size], target)
+        } else {
+            PhotoSource.load(ctx, list[i % list.size].toUri(), target)
+        }
+        var i = 0
+        var next = async { load(0) }
+        while (true) {
+            next.await()?.let { photo = it.asImageBitmap() }
             i++
+            next = async { load(i) } // fetch the next one while this one is on screen
             delay(settings.photoIntervalSeconds * 1000L)
         }
     }
+    val albumLabel = if (immich) immichAlbum?.ifBlank { null } ?: stringResource(R.string.photos_source_immich) else albumName(settings.photoAlbum)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val demoPhoto = if (LocalDemo.current) remember { app.standbyclock.data.DemoData.photo.asImageBitmap() } else null
@@ -101,7 +133,9 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
             } else if (!c.isNight) {
                 val message = when {
                     !allowed -> stringResource(R.string.photos_no_access)
-                    uris?.isEmpty() == true -> stringResource(R.string.photos_empty, albumName(settings.photoAlbum))
+                    items?.isEmpty() == true && immichProblem is ImmichSource.Result.Failed -> stringResource(R.string.photos_immich_offline)
+                    items?.isEmpty() == true && immichProblem != null -> stringResource(R.string.photos_immich_check_link)
+                    items?.isEmpty() == true -> stringResource(R.string.photos_empty, albumLabel)
                     else -> stringResource(R.string.photos_loading)
                 }
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -138,7 +172,7 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
             ) {
                 Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp), tint = c.textSecondary)
                 Spacer(Modifier.width(8.dp))
-                SText(albumName(settings.photoAlbum), 17.sp, c.textSecondary)
+                SText(albumLabel, 17.sp, c.textSecondary)
             }
         }
     }

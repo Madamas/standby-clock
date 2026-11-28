@@ -23,6 +23,8 @@ clock with widgets. Built for (and tested on) a Pixel 9 Pro XL running Android 1
 
 - **Three modes:** auto whenever the phone is landscape, auto only while charging + landscape,
   or on demand from the Quick Settings tile / notification (with pause and resume).
+- **Don't start over these apps:** pick apps (videos, games, maps) that keep auto-start away
+  while they're on screen. Uses Android's Usage access, only checked when the phone is held sideways.
 - **Pages:** two swipeable widget stacks, a photo slideshow, and a full-screen clock
   (bold, stacked, outline or analog) in a choice of fonts.
 - **Widgets:** digital and analog clock, today's calendar, month calendar, next event, weather
@@ -31,6 +33,9 @@ clock with widgets. Built for (and tested on) a Pixel 9 Pro XL running Android 1
 - **Smart rotate:** stacks switch to the most useful widget, and hold Now playing while music plays.
 - **Night mode:** dim red display, automatic from the light sensor, on a schedule, or with
   Do Not Disturb / Bedtime mode. Optionally goes fully black until touched or moved.
+- **Photos from the phone or from Immich:** a phone album, or one [Immich](https://immich.app/) album
+  through its shared link (password-protected links work too). The app only sees that album and
+  keeps the last 200 photos for when the server can't be reached. Tested with Immich v3.4.2.
 - **Sunrise:** warm light that brightens the screen before your next alarm.
 - **Privacy:** event names, songs and notification text stay hidden while the phone is locked.
 - **Notification banners** (optional) for new notifications.

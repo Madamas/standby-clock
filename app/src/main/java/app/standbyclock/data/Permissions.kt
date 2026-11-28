@@ -1,6 +1,8 @@
 package app.standbyclock.data
 
 import android.Manifest
+import android.app.AppOpsManager
+import android.os.Process
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -35,6 +37,8 @@ object Permissions {
             ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx)
         AppPermission.Battery ->
             ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+        AppPermission.UsageAccess -> ctx.getSystemService(AppOpsManager::class.java)
+            .unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName) == AppOpsManager.MODE_ALLOWED
     }
 
     fun granted(ctx: Context): Set<AppPermission> = AppPermission.entries.filter { isGranted(ctx, it) }.toSet()
@@ -61,6 +65,8 @@ object Permissions {
                     ComponentName(ctx, MediaListenerService::class.java).flattenToString(),
                 )
             AppPermission.Battery -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
+            // With the package, Pixels open this app's switch directly instead of the full list.
+            AppPermission.UsageAccess -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkg)
             else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }

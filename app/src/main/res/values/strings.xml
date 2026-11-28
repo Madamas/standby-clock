@@ -134,7 +134,7 @@
     <string name="home_show_notification_summary">With a Show now button</string>
     <string name="home_nav_pages">Pages &amp; widget stacks</string>
     <string name="home_nav_appearance">Appearance &amp; night mode</string>
-    <string name="home_nav_data">Weather, calendar &amp; units</string>
+    <string name="home_nav_data">Weather, calendar, photos &amp; units</string>
     <string name="home_nav_permissions">Permissions</string>
     <plurals name="home_permissions_missing">
         <item quantity="one">%d missing</item>
@@ -165,7 +165,6 @@
     <string name="appearance_night_starts">Starts</string>
     <string name="appearance_night_ends">Ends</string>
     <string name="appearance_preview_night">Preview night mode</string>
-    <string name="appearance_screen">Screen</string>
     <string name="appearance_brightness">Brightness</string>
     <string name="appearance_night_brightness">Night brightness</string>
     <string name="appearance_widget_backgrounds">Widget backgrounds</string>

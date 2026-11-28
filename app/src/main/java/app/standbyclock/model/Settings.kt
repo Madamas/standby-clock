@@ -107,6 +107,12 @@ object LocalTimeSerializer : KSerializer<LocalTime> {
     override fun deserialize(decoder: Decoder): LocalTime = LocalTime.parse(decoder.decodeString())
 }
 
+/** Where the Photos page gets its pictures. */
+enum class PhotoSourceType(@StringRes val label: Int) {
+    Device(R.string.photos_source_device),
+    Immich(R.string.photos_source_immich),
+}
+
 /** Photo album choices that aren't folder names. The values are saved keys, not display text. */
 object Albums {
     const val FAVOURITES = "Favourites"
@@ -132,6 +138,8 @@ data class AppSettings(
     /** null = never sleep on battery */
     val batterySleepMinutes: Int? = 30,
     val showNotification: Boolean = true,
+    /** Packages that stop auto-start while they're on screen (e.g. video apps used sideways). */
+    val excludedApps: Set<String> = emptySet(),
     /** Epoch millis until which auto-start is paused; 0 = not paused, Long.MAX_VALUE = until resumed. */
     val pausedUntil: Long = 0L,
 
@@ -168,6 +176,8 @@ data class AppSettings(
     val doubleTap: DoubleTapAction = DoubleTapAction.ToggleNight,
     /** Ask the display to refresh as slowly as possible (down to 1 Hz) when nothing moves. */
     val lowRefreshRate: Boolean = true,
+    /** Turn the screen off with the proximity sensor while the phone lies face down. */
+    val faceDownScreenOff: Boolean = true,
 
     // Privacy and notifications
     /** While the phone is locked, hide event titles, track names and notification text. */
@@ -185,7 +195,11 @@ data class AppSettings(
     val cityLon: Double? = null,
     val hiddenCalendarIds: Set<Long> = emptySet(),
     val showAllDayEvents: Boolean = true,
+    val photoSource: PhotoSourceType = PhotoSourceType.Device,
     val photoAlbum: String = Albums.FAVOURITES,
+    /** Immich shared link (https://server/share/KEY or /s/SLUG) and its password, if it has one. */
+    val immichLink: String = "",
+    val immichPassword: String = "",
     val photoIntervalSeconds: Int = 60,
     /** Time zone ids for the world clock widget. */
     val worldClocks: List<String> = listOf("Europe/London", "America/New_York", "Asia/Tokyo"),
@@ -211,4 +225,13 @@ enum class AppPermission(@StringRes val title: Int, @StringRes val why: Int, @St
     Photos(R.string.perm_photos, R.string.perm_photos_why, null),
     NotificationAccess(R.string.perm_notification_access, R.string.perm_notification_access_why, null),
     Battery(R.string.perm_battery, R.string.perm_battery_why, null),
+    UsageAccess(R.string.perm_usage_access, R.string.perm_usage_access_why, null),
+    ;
+
+    /** Whether the current settings use this permission (unused ones don't count as missing). */
+    fun isUsed(s: AppSettings): Boolean = when (this) {
+        Photos -> s.photoSource == PhotoSourceType.Device
+        UsageAccess -> s.isAuto && s.excludedApps.isNotEmpty()
+        else -> true
+    }
 }

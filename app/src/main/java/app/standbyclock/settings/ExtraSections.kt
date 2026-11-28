@@ -82,7 +82,7 @@ fun WorldClockSection(settings: AppSettings) {
 /** Hiding details while locked, and the notification banner. */
 @Composable
 fun PrivacySection(settings: AppSettings, permissions: PermissionsUi) {
-    Section(stringResource(R.string.privacy_section)) {
+    Section(null) {
         SwitchRow(stringResource(R.string.privacy_hide_locked), stringResource(R.string.privacy_hide_locked_summary), settings.hideDetailsWhenLocked, { on ->
             SettingsStore.update { it.copy(hideDetailsWhenLocked = on) }
         })

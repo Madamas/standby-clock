@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Screen & power -->
+    <string name="home_nav_screen">Screen &amp; power</string>
+    <string name="screen_title">Screen &amp; power</string>
+    <string name="screen_section_care">Screen care</string>
+    <string name="screen_section_power">Power</string>
+    <string name="screen_face_down">Screen off when face down</string>
+    <string name="screen_face_down_summary">Turns the display off while the phone lies face down and back on when you turn it over</string>
+
+    <!-- Don't start over these apps -->
+    <string name="excluded_title">Don\'t start over these apps</string>
+    <string name="excluded_row_summary">For videos, games or maps you use sideways</string>
+    <string name="excluded_none">None</string>
+    <plurals name="excluded_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="excluded_intro">StandBy won\'t open on its own while one of these apps is on screen. The tile and the notification still open it.</string>
+    <string name="excluded_needs_access">To see which app is on screen, StandBy Clock needs Usage access. It only checks the app in front when the phone has been held sideways, and nothing leaves the phone.</string>
+    <string name="excluded_allow_access">Allow usage access</string>
+    <string name="excluded_search">Search apps</string>
+    <string name="perm_usage_access">Usage access</string>
+    <string name="perm_usage_access_why">Only for \"Don\'t start over these apps\": tells StandBy which app is on screen.</string>
+
+    <!-- Photos source -->
+    <string name="photos_source">Source</string>
+    <string name="photos_source_device">Phone</string>
+    <string name="photos_source_immich">Immich</string>
+    <string name="immich_link">Shared link</string>
+    <string name="immich_link_hint">In Immich, open the album, tap Share and create a link. StandBy only sees that album.</string>
+    <string name="immich_link_invalid">Paste a link like https://photos.example.com/share/…</string>
+    <string name="immich_link_http">This link uses http, so photos and the password travel unencrypted. Use https if your server has it.</string>
+    <string name="immich_password">Password</string>
+    <string name="immich_password_hint">Only if the link has one</string>
+    <string name="immich_show_password">Show password</string>
+    <string name="immich_hide_password">Hide password</string>
+    <string name="immich_connect">Connect</string>
+    <plurals name="immich_photo_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="immich_needs_password">This link needs a password</string>
+    <string name="immich_wrong_password">Wrong password</string>
+    <string name="immich_not_found">Link not found. It may have expired or been removed.</string>
+    <string name="immich_failed">Couldn\'t connect (%1$s)</string>
+    <string name="photos_immich_offline">Can\'t reach Immich</string>
+    <string name="photos_immich_check_link">Check the Immich link in StandBy settings</string>
+</resources>

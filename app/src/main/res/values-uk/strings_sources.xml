@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Налаштування: Екран і живлення -->
+    <string name="home_nav_screen">Екран і живлення</string>
+    <string name="screen_title">Екран і живлення</string>
+    <string name="screen_section_care">Догляд за екраном</string>
+    <string name="screen_section_power">Живлення</string>
+    <string name="screen_face_down">Вимикати екран, коли телефон лежить екраном донизу</string>
+    <string name="screen_face_down_summary">Вимикає дисплей, поки телефон лежить екраном донизу, і вмикає, коли ви його перевертаєте</string>
+
+    <!-- Не вмикати поверх цих застосунків -->
+    <string name="excluded_title">Не вмикати поверх цих застосунків</string>
+    <string name="excluded_row_summary">Для відео, ігор чи карт, якими ви користуєтеся горизонтально</string>
+    <string name="excluded_none">Немає</string>
+    <plurals name="excluded_count">
+        <item quantity="one">%d застосунок</item>
+        <item quantity="few">%d застосунки</item>
+        <item quantity="many">%d застосунків</item>
+        <item quantity="other">%d застосунку</item>
+    </plurals>
+    <string name="excluded_intro">StandBy не вмикатиметься сам, поки на екрані один із цих застосунків. Плитка та сповіщення й далі його відкривають.</string>
+    <string name="excluded_needs_access">Щоб бачити, який застосунок на екрані, StandBy Clock потрібен доступ до даних про використання. Застосунок перевіряє це лише тоді, коли телефон тримають горизонтально, і нічого не передає з телефона.</string>
+    <string name="excluded_allow_access">Дозволити доступ</string>
+    <string name="excluded_search">Пошук застосунків</string>
+    <string name="perm_usage_access">Доступ до даних про використання</string>
+    <string name="perm_usage_access_why">Лише для «Не вмикати поверх цих застосунків»: показує StandBy, який застосунок на екрані.</string>
+
+    <!-- Джерело фото -->
+    <string name="photos_source">Джерело</string>
+    <string name="photos_source_device">Телефон</string>
+    <string name="photos_source_immich">Immich</string>
+    <string name="immich_link">Спільне посилання</string>
+    <string name="immich_link_hint">В Immich відкрийте альбом, натисніть «Поділитися» й створіть посилання. StandBy бачитиме лише цей альбом.</string>
+    <string name="immich_link_invalid">Вставте посилання на зразок https://photos.example.com/share/…</string>
+    <string name="immich_link_http">Це посилання використовує http, тож фото й пароль передаються без шифрування. Використовуйте https, якщо сервер його підтримує.</string>
+    <string name="immich_password">Пароль</string>
+    <string name="immich_password_hint">Лише якщо посилання має пароль</string>
+    <string name="immich_show_password">Показати пароль</string>
+    <string name="immich_hide_password">Сховати пароль</string>
+    <string name="immich_connect">Підключити</string>
+    <plurals name="immich_photo_count">
+        <item quantity="one">%d фото</item>
+        <item quantity="few">%d фото</item>
+        <item quantity="many">%d фото</item>
+        <item quantity="other">%d фото</item>
+    </plurals>
+    <string name="immich_needs_password">Для цього посилання потрібен пароль</string>
+    <string name="immich_wrong_password">Неправильний пароль</string>
+    <string name="immich_not_found">Посилання не знайдено. Можливо, його строк минув або його видалили.</string>
+    <string name="immich_failed">Не вдалося підключитися (%1$s)</string>
+    <string name="photos_immich_offline">Немає зв’язку з Immich</string>
+    <string name="photos_immich_check_link">Перевірте посилання Immich у налаштуваннях StandBy</string>
+</resources>

@@ -257,7 +257,8 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
                 }
                 lastAccel = floatArrayOf(x, y, z)
                 // Hysteresis so a phone resting at an angle doesn't flicker on and off.
-                if (z < -8.5f) setFaceDown(true) else if (z > -6f) setFaceDown(false)
+                val faceDownOff = SettingsStore.settings.value.faceDownScreenOff
+                if (z < -8.5f && faceDownOff) setFaceDown(true) else if (z > -6f || !faceDownOff) setFaceDown(false)
                 if (abs(x) > 6.5f && abs(y) < 4f) sawLandscape = true
                 val portrait = abs(y) > 7f && abs(x) < 4f
                 if (portrait && sawLandscape) {

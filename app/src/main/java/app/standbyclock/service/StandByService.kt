@@ -26,6 +26,8 @@ import app.standbyclock.MainActivity
 import app.standbyclock.R
 import app.standbyclock.StandByActivity
 import app.standbyclock.data.BatterySource
+import app.standbyclock.data.Permissions
+import app.standbyclock.model.AppPermission
 import app.standbyclock.data.SettingsStore
 import app.standbyclock.data.StandByControls
 import app.standbyclock.model.AppSettings
@@ -169,6 +171,10 @@ class StandByService : LifecycleService(), SensorEventListener {
         if (landscapeSince == 0L) landscapeSince = now
         val s = SettingsStore.settings.value
         if (now - landscapeSince >= s.holdSeconds * 1_000L) {
+            if (excludedAppOnScreen(s)) {
+                landscapeSince = now // ask again after another hold, in case the app was closed
+                return
+            }
             armed = false
             launchedAt = now
             try {
@@ -181,6 +187,15 @@ class StandByService : LifecycleService(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private val foreground by lazy { ForegroundApps(this) }
+
+    /** One of the apps the user picked under "Don't start over these apps" is open. */
+    private fun excludedAppOnScreen(s: AppSettings): Boolean {
+        if (s.excludedApps.isEmpty() || !power.isInteractive) return false
+        if (!Permissions.isGranted(this, AppPermission.UsageAccess)) return false
+        return runCatching { foreground.packages().any { it in s.excludedApps } }.getOrDefault(false)
+    }
 
     private fun notificationManager() = getSystemService(NotificationManager::class.java)
 

@@ -52,7 +52,7 @@ fun HomeScreen(
     onShowStandBy: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val missing = AppPermission.entries.count { it !in permissions.granted }
+    val missing = AppPermission.entries.count { it.isUsed(settings) && it !in permissions.granted }
     val needsOverlay = settings.isAuto && AppPermission.Overlay !in permissions.granted
     val tileLabel = stringResource(R.string.tile_label)
 
@@ -109,24 +109,17 @@ fun HomeScreen(
                     ChoiceRow(stringResource(R.string.home_tile_pause_lasts), PauseDuration.entries, settings.pauseDuration, { stringResource(it.label) }) { d ->
                         SettingsStore.update { it.copy(pauseDuration = d) }
                     }
+                    NavRow(
+                        stringResource(R.string.excluded_title),
+                        summary = stringResource(R.string.excluded_row_summary),
+                        trailing = excludedAppsSummary(settings),
+                    ) { onNavigate(Screen.ExcludedApps) }
                 }
             }
         }
 
         item {
             Section(null) {
-                ChoiceRow(
-                    stringResource(R.string.home_battery_sleep),
-                    listOf(10, 30, 60, null),
-                    settings.batterySleepMinutes,
-                    { m ->
-                        when {
-                            m == null -> stringResource(R.string.home_never)
-                            m < 60 -> stringResource(R.string.unit_minutes, m)
-                            else -> stringResource(R.string.unit_hours, m / 60)
-                        }
-                    },
-                ) { m -> SettingsStore.update { it.copy(batterySleepMinutes = m) } }
                 if (settings.isAuto) {
                     SwitchRow(
                         stringResource(R.string.home_show_notification),
@@ -147,6 +140,8 @@ fun HomeScreen(
             Section(null) {
                 NavRow(stringResource(R.string.home_nav_pages)) { onNavigate(Screen.Pages) }
                 NavRow(stringResource(R.string.home_nav_appearance)) { onNavigate(Screen.Appearance) }
+                NavRow(stringResource(R.string.home_nav_screen)) { onNavigate(Screen.Display) }
+                NavRow(stringResource(R.string.privacy_section)) { onNavigate(Screen.Privacy) }
                 NavRow(stringResource(R.string.home_nav_data)) { onNavigate(Screen.Data) }
                 NavRow(
                     stringResource(R.string.home_nav_permissions),

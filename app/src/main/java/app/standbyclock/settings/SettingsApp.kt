@@ -11,7 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.standbyclock.data.SettingsStore
 import app.standbyclock.data.rememberPermissions
 
-enum class Screen { Setup, Home, Pages, Appearance, Data }
+enum class Screen { Setup, Home, Pages, Appearance, Display, Privacy, Data, ExcludedApps }
 
 private val BackStackSaver = listSaver<List<Screen>, String>(
     save = { stack -> stack.map { it.name } },
@@ -45,6 +45,9 @@ fun SettingsApp(onShowStandBy: (night: Boolean) -> Unit) {
         Screen.Home -> HomeScreen(settings, permissions, onNavigate = ::go, onShowStandBy = { onShowStandBy(false) })
         Screen.Pages -> PagesScreen(settings, onBack = ::back)
         Screen.Appearance -> AppearanceScreen(settings, onBack = ::back, onPreviewNight = { onShowStandBy(true) })
+        Screen.Display -> ScreenSettingsScreen(settings, onBack = ::back)
+        Screen.Privacy -> PrivacyScreen(settings, permissions, onBack = ::back)
         Screen.Data -> DataScreen(settings, permissions, onBack = ::back)
+        Screen.ExcludedApps -> ExcludedAppsScreen(settings, permissions, onBack = ::back)
     }
 }

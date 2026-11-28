@@ -100,7 +100,11 @@ fun AppearanceScreen(settings: AppSettings, onBack: () -> Unit, onPreviewNight: 
                 }
                 val accentLabel = stringResource(settings.accent.label)
                 Hint(if (settings.accent == AccentChoice.System) stringResource(R.string.appearance_accent_system_hint, accentLabel) else accentLabel)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                RowDivider()
+                SwitchRow(stringResource(R.string.appearance_widget_backgrounds), stringResource(R.string.appearance_widget_backgrounds_summary), settings.widgetBackgrounds, { on ->
+                    SettingsStore.update { it.copy(widgetBackgrounds = on) }
+                })
             }
         }
 
@@ -134,23 +138,6 @@ fun AppearanceScreen(settings: AppSettings, onBack: () -> Unit, onPreviewNight: 
                 FilledTonalButton(onClick = onPreviewNight, modifier = Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.appearance_preview_night))
                 }
-            }
-        }
-
-        item {
-            Section(stringResource(R.string.appearance_screen)) {
-                SliderRow(stringResource(R.string.appearance_brightness), settings.brightness) { v -> SettingsStore.update { it.copy(brightness = v) } }
-                SliderRow(stringResource(R.string.appearance_night_brightness), settings.nightBrightness) { v -> SettingsStore.update { it.copy(nightBrightness = v) } }
-                RowDivider()
-                SwitchRow(stringResource(R.string.appearance_widget_backgrounds), stringResource(R.string.appearance_widget_backgrounds_summary), settings.widgetBackgrounds, { on ->
-                    SettingsStore.update { it.copy(widgetBackgrounds = on) }
-                })
-                SwitchRow(stringResource(R.string.appearance_burn_in), stringResource(R.string.appearance_burn_in_summary), settings.burnInProtection, { on ->
-                    SettingsStore.update { it.copy(burnInProtection = on) }
-                })
-                SwitchRow(stringResource(R.string.appearance_low_refresh), stringResource(R.string.appearance_low_refresh_summary), settings.lowRefreshRate, { on ->
-                    SettingsStore.update { it.copy(lowRefreshRate = on) }
-                })
             }
         }
 

@@ -132,7 +132,7 @@
     <string name="home_show_notification_summary">З кнопкою «Показати зараз»</string>
     <string name="home_nav_pages">Сторінки й набори віджетів</string>
     <string name="home_nav_appearance">Вигляд і нічний режим</string>
-    <string name="home_nav_data">Погода, календар і одиниці</string>
+    <string name="home_nav_data">Погода, календар, фото й одиниці</string>
     <string name="home_nav_permissions">Дозволи</string>
     <plurals name="home_permissions_missing">
         <item quantity="one">Бракує %d</item>
@@ -165,7 +165,6 @@
     <string name="appearance_night_starts">Початок</string>
     <string name="appearance_night_ends">Кінець</string>
     <string name="appearance_preview_night">Переглянути нічний режим</string>
-    <string name="appearance_screen">Екран</string>
     <string name="appearance_brightness">Яскравість</string>
     <string name="appearance_night_brightness">Яскравість уночі</string>
     <string name="appearance_widget_backgrounds">Фон віджетів</string>
