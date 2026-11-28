@@ -21,6 +21,9 @@ jobs:
           java-version: 21
 
       - uses: android-actions/setup-android@v3
+        with:
+          # The default list also has the long-removed "tools" package, which now fails.
+          packages: platform-tools
 
       - uses: gradle/actions/setup-gradle@v4
 
