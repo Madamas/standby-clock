@@ -22,6 +22,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,7 +119,10 @@ fun StandByScreen(
         NightMode.Automatic -> darkRoom
         NightMode.Schedule -> isNightBySchedule(settings, tick.toLocalTime())
     } || (settings.nightFollowsDnd && dnd)
-    val night = sunrise == null && (forceNight || (nightOverride ?: autoNight))
+    // A double-tap choice wins over everything except sunrise (including the night preview).
+    val night = sunrise == null && (nightOverride ?: (forceNight || autoNight))
+    // The gesture handler below lives across recompositions, so it must read the current value.
+    val currentNight by rememberUpdatedState(night)
     val lastTouch = LocalLastTouch.current
     val blankedByTap = blankedAt > lastTouch
     val idleMs = SystemClock.elapsedRealtime() - lastActivity
@@ -184,7 +188,7 @@ fun StandByScreen(
                         if (t - lastUp < 350 && near && (up.position - down.position).getDistance() < 30.dp.toPx()) {
                             lastUp = 0L
                             when (settings.doubleTap) {
-                                DoubleTapAction.ToggleNight -> nightOverride = !night
+                                DoubleTapAction.ToggleNight -> nightOverride = !currentNight
                                 DoubleTapAction.BlankScreen -> blankedAt = SystemClock.elapsedRealtime()
                                 DoubleTapAction.None -> Unit
                             }
