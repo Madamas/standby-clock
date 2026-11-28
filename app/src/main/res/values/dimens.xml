@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Weather · 5-day: width of the day column ("Today", "Fri") -->
+    <dimen name="forecast_day_width">76dp</dimen>
+</resources>

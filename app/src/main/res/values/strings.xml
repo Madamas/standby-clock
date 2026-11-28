@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App and manifest -->
+    <string name="app_name" translatable="false">StandBy Clock</string>
+    <string name="tile_label" translatable="false">StandBy</string>
+    <string name="media_listener_label">StandBy Now playing</string>
+
+    <!-- Common actions and accessibility -->
+    <string name="action_back">Back</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_done">Done</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_search">Search</string>
+    <string name="action_add_widget">Add widget</string>
+    <string name="action_show_now">Show now</string>
+    <string name="cd_remove">Remove %1$s</string>
+    <string name="cd_drag_to_reorder">Drag to reorder</string>
+
+    <!-- Units and short durations -->
+    <string name="unit_seconds">%1$d s</string>
+    <string name="unit_minutes">%1$d min</string>
+    <string name="unit_hours">%1$d h</string>
+    <string name="unit_hours_signed">%1$+d h</string>
+    <string name="clock_24h">24 h</string>
+    <string name="clock_12h">12 h</string>
+    <string name="week_monday_short">Mon</string>
+    <string name="week_sunday_short">Sun</string>
+    <string name="in_minutes">in %1$d min</string>
+    <string name="in_hours_minutes">in %1$d h %2$d min</string>
+    <string name="in_days_hours">in %1$d d %2$d h</string>
+
+    <!-- Relative days -->
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+
+    <!-- Pause state (status card, notification, tile) -->
+    <string name="paused">Paused</string>
+    <string name="paused_until">Paused until %1$s</string>
+
+    <!-- Settings: modes and triggers (model/Settings.kt) -->
+    <string name="mode_auto_landscape">Auto: whenever landscape</string>
+    <string name="mode_auto_landscape_summary">Starts any time the phone is sideways</string>
+    <string name="mode_auto_charging">Auto: charging + landscape</string>
+    <string name="mode_auto_charging_summary">Like iPhone. Easiest on the battery.</string>
+    <string name="mode_on_demand">On demand only</string>
+    <string name="mode_on_demand_summary">Never starts by itself. Open it from the Quick Settings tile or notification.</string>
+    <string name="trigger_screen_on">When screen is on</string>
+    <string name="trigger_screen_on_summary">Unlock or tap to wake, then turn sideways</string>
+    <string name="trigger_wake_screen">Also wake the screen</string>
+    <string name="trigger_wake_screen_summary">Lay it sideways and it lights up. Uses more battery.</string>
+
+    <!-- Settings: pause durations -->
+    <string name="pause_one_hour">1 hour</string>
+    <string name="pause_until_tomorrow">Until tomorrow</string>
+    <string name="pause_until_resumed">Until I resume</string>
+
+    <!-- Settings: pages, widgets, stacks -->
+    <string name="page_widgets">Widgets</string>
+    <string name="page_photos">Photos</string>
+    <string name="page_big_clock">Big clock</string>
+    <string name="widget_digital_clock">Digital clock</string>
+    <string name="widget_analog_clock">Analog clock</string>
+    <string name="widget_calendar_today">Calendar · today</string>
+    <string name="widget_calendar_month">Calendar · month</string>
+    <string name="widget_next_event">Next event</string>
+    <string name="widget_weather_now">Weather · now + hourly</string>
+    <string name="widget_weather_forecast">Weather · 5-day</string>
+    <string name="widget_battery">Battery</string>
+    <string name="widget_next_alarm">Next alarm</string>
+    <string name="widget_now_playing">Now playing</string>
+    <string name="widget_world_clock">World clock</string>
+    <string name="widget_date">Date</string>
+    <string name="stack_left">Left stack</string>
+    <string name="stack_right">Right stack</string>
+
+    <!-- Settings: clock styles, accents, night mode -->
+    <string name="style_bold">Bold</string>
+    <string name="style_stacked">Stacked</string>
+    <string name="style_outline">Outline</string>
+    <string name="style_analog">Analog</string>
+    <string name="accent_system">System (wallpaper)</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_white">White</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_coral">Coral</string>
+    <string name="night_off">Off</string>
+    <string name="night_automatic">Automatic</string>
+    <string name="night_automatic_summary">When the room is dark (light sensor)</string>
+    <string name="night_schedule">Schedule</string>
+
+    <!-- Settings: photo albums that aren't folder names -->
+    <string name="album_favourites">Favourites</string>
+    <string name="album_all">All photos</string>
+
+    <!-- Permissions (model/Settings.kt AppPermission) -->
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_overlay_why">Lets StandBy open by itself when you turn the phone sideways.</string>
+    <string name="perm_overlay_needed">Needed for Auto modes</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_notifications_why">Shows the StandBy notice with Show now and Pause buttons.</string>
+    <string name="perm_calendar">Calendar</string>
+    <string name="perm_calendar_why">Reads events for the calendar widgets. Stays on the phone.</string>
+    <string name="perm_location">Location (approximate)</string>
+    <string name="perm_location_why">Local weather. Or type a city in Settings instead.</string>
+    <string name="perm_photos">Photos</string>
+    <string name="perm_photos_why">Only for the Photos page.</string>
+    <string name="perm_notification_access">Notification access</string>
+    <string name="perm_notification_access_why">Lets the Now playing widget show and control music.</string>
+    <string name="perm_battery">Unrestricted battery</string>
+    <string name="perm_battery_why">Stops Android from closing StandBy in the background.</string>
+
+    <!-- Setup / permissions screen -->
+    <string name="setup_title">Set up StandBy</string>
+    <string name="setup_intro">Grant only what you need. Anything you skip just hides that widget; you can change it later in Settings.</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_skip">Skip for now</string>
+    <string name="permission_allowed">Allowed</string>
+
+    <!-- Home screen -->
+    <string name="home_overlay_warning">Auto modes need \"Display over other apps\" to open StandBy by themselves.</string>
+    <string name="home_section_mode">Mode</string>
+    <string name="home_section_auto_start">Auto-start</string>
+    <string name="home_hold_sideways">Hold sideways for</string>
+    <string name="home_tile_pause_lasts">Tile \"Pause\" lasts</string>
+    <string name="home_battery_sleep">On battery, sleep after</string>
+    <string name="home_never">Never</string>
+    <string name="home_show_notification">Show notification</string>
+    <string name="home_show_notification_required">Android requires it while auto-start is on. Long-press it to minimise.</string>
+    <string name="home_show_notification_summary">With a Show now button</string>
+    <string name="home_nav_pages">Pages &amp; widget stacks</string>
+    <string name="home_nav_appearance">Appearance &amp; night mode</string>
+    <string name="home_nav_data">Weather, calendar &amp; units</string>
+    <string name="home_nav_permissions">Permissions</string>
+    <plurals name="home_permissions_missing">
+        <item quantity="one">%d missing</item>
+        <item quantity="other">%d missing</item>
+    </plurals>
+    <string name="home_add_tile">Add Quick Settings tile</string>
+    <string name="home_add_tile_summary">Pause, resume or open StandBy from the notification shade</string>
+    <string name="home_show_standby_now">Show StandBy now</string>
+    <string name="status_paused_hint">Turning the phone sideways does nothing until you resume</string>
+    <string name="status_landscape_hint">Turn the phone sideways to start</string>
+    <string name="status_charging_hint">Plug in and turn sideways to start</string>
+    <string name="status_on_demand">On demand</string>
+    <string name="status_on_demand_hint">Start it from Quick Settings or the notification</string>
+
+    <!-- Pages & stacks screen -->
+    <string name="pages_title">Pages &amp; stacks</string>
+    <string name="pages_section">Pages · drag to reorder</string>
+    <string name="pages_tip">Tip: long-press a stack on the StandBy screen to edit it in place.</string>
+    <string name="smart_rotate">Smart rotate</string>
+    <string name="smart_rotate_summary">Shows the most useful widget for the time of day</string>
+
+    <!-- Appearance screen -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_clock_style">Big clock style</string>
+    <string name="appearance_accent">Accent colour</string>
+    <string name="appearance_accent_system_hint">%1$s · follows your Material You colours</string>
+    <string name="appearance_night_mode">Night mode (red, dim)</string>
+    <string name="appearance_night_starts">Starts</string>
+    <string name="appearance_night_ends">Ends</string>
+    <string name="appearance_preview_night">Preview night mode</string>
+    <string name="appearance_screen">Screen</string>
+    <string name="appearance_brightness">Brightness</string>
+    <string name="appearance_night_brightness">Night brightness</string>
+    <string name="appearance_widget_backgrounds">Widget backgrounds</string>
+    <string name="appearance_widget_backgrounds_summary">Show widgets on rounded cards instead of plain black</string>
+    <string name="appearance_burn_in">Burn-in protection</string>
+    <string name="appearance_burn_in_summary">Nudge everything a few pixels each minute</string>
+
+    <!-- Weather, calendar & units screen -->
+    <string name="data_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_ukrainian" translatable="false">Українська</string>
+    <string name="data_units">Units</string>
+    <string name="data_temperature">Temperature</string>
+    <string name="data_clock">Clock</string>
+    <string name="data_week_starts">Week starts</string>
+    <string name="data_calendars">Calendars to show</string>
+    <string name="data_calendar_needs_access">StandBy needs calendar access to show your events.</string>
+    <string name="data_allow_calendar">Allow calendar access</string>
+    <string name="data_no_calendars">No calendars found on this phone.</string>
+    <string name="data_show_all_day">Show all-day events</string>
+    <string name="data_photos">Photos</string>
+    <string name="data_allow_photos">Allow photo access</string>
+    <string name="data_album">Album</string>
+    <string name="data_photo_interval">Change photo every</string>
+    <string name="data_weather">Weather</string>
+    <string name="data_use_location">Use my location</string>
+    <string name="data_use_location_summary">Approximate, refreshed every 30 min</string>
+    <string name="data_city">City</string>
+    <string name="data_city_placeholder">Search for a city</string>
+    <string name="data_city_showing">Showing weather for %1$s</string>
+    <string name="data_city_hint">Type a city and tap search</string>
+    <string name="data_search_failed">Couldn\'t search. Check your internet connection.</string>
+    <string name="data_no_places">No places found</string>
+    <string name="data_weather_credit">Weather data: Open-Meteo (free, no account)</string>
+
+    <!-- Notification (service/StandByService.kt) -->
+    <string name="notif_channel_name">StandBy status</string>
+    <string name="notif_channel_description">Shows whether StandBy starts by itself, with Show now and Pause buttons</string>
+    <string name="notif_on_demand_text">StandBy won\'t start by itself</string>
+    <string name="notif_paused_title">Auto-start paused</string>
+    <string name="notif_paused_text">%1$s. Turning the phone sideways does nothing.</string>
+    <string name="notif_auto_title">Auto-start on</string>
+    <string name="notif_auto_charging_text">Opens when charging and sideways</string>
+    <string name="notif_auto_landscape_text">Opens when the phone is sideways</string>
+
+    <!-- Quick Settings tile (service/StandByTileService.kt) -->
+    <string name="tile_tap_to_show">Tap to show</string>
+    <string name="tile_auto_charging">Auto · charging</string>
+    <string name="tile_auto_landscape">Auto · landscape</string>
+
+    <!-- StandBy screen: pages -->
+    <string name="standby_long_press_to_add">Long-press to add widgets</string>
+    <string name="photos_no_access">Allow photo access in StandBy settings</string>
+    <string name="photos_empty">No photos in \"%1$s\"</string>
+    <string name="photos_loading">Loading photos…</string>
+    <string name="big_clock_alarm">Alarm %1$s</string>
+
+    <!-- StandBy widgets: clocks and date -->
+    <string name="world_clock_london">London</string>
+    <string name="world_clock_new_york">New York</string>
+    <string name="world_clock_tokyo">Tokyo</string>
+    <string name="world_clock_same_time">same time</string>
+    <string name="date_month_week">%1$s · Week %2$d</string>
+
+    <!-- StandBy widgets: calendar -->
+    <string name="calendar_no_access">Allow calendar access in StandBy settings</string>
+    <string name="calendar_no_title">(No title)</string>
+    <string name="calendar_all_day">All day</string>
+    <string name="calendar_no_events_today">No events today</string>
+    <string name="calendar_nothing_tomorrow">Nothing tomorrow</string>
+    <plurals name="calendar_more_today">
+        <item quantity="one">+%d more today</item>
+        <item quantity="other">+%d more today</item>
+    </plurals>
+    <plurals name="calendar_tomorrow_events">
+        <item quantity="one">Tomorrow · %d event</item>
+        <item quantity="other">Tomorrow · %d events</item>
+    </plurals>
+    <string name="next_event_header">NEXT EVENT</string>
+    <string name="next_event_none">Nothing in the next few days</string>
+
+    <!-- StandBy widgets: weather (data/WeatherSource.kt) -->
+    <string name="weather_loading">Loading weather…</string>
+    <string name="weather_need_location">Allow location, or type a city in Settings</string>
+    <string name="weather_pick_city">Pick a city in Settings → Weather</string>
+    <string name="weather_no_location">Location not available right now</string>
+    <string name="weather_offline">Can\'t reach the weather service</string>
+    <string name="weather_current_location">Current location</string>
+    <string name="weather_high_low">H %1$s · L %2$s</string>
+    <plurals name="weather_place_days">
+        <item quantity="one">%1$s · %2$d day</item>
+        <item quantity="other">%1$s · %2$d days</item>
+    </plurals>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mostly_clear">Mostly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_showers">Showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+
+    <!-- StandBy widgets: battery, alarm, media -->
+    <string name="battery_full">Fully charged</string>
+    <string name="battery_charging_until">Charging · full by %1$s</string>
+    <string name="battery_charging">Charging</string>
+    <string name="battery_on_battery">On battery</string>
+    <string name="alarm_none">No alarms set</string>
+    <string name="alarm_header">NEXT ALARM</string>
+    <string name="media_nothing_playing">Nothing playing</string>
+    <string name="media_previous">Previous track</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_play">Play</string>
+    <string name="media_next">Next track</string>
+</resources>

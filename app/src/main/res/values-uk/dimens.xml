@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Сьогодні" is wider than "Today" -->
+    <dimen name="forecast_day_width">100dp</dimen>
+</resources>
