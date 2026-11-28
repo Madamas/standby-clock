@@ -57,7 +57,7 @@ fun SystemBatteryIcon(percent: Int, charging: Boolean, modifier: Modifier = Modi
     }
     val track = c.textTertiary.copy(alpha = 0.35f)
 
-    Canvas(modifier.size(width = 52.dp, height = 22.dp)) {
+    Canvas(modifier.size(width = 60.dp, height = 22.dp)) {
         val bodyW = 40.dp.toPx()
         val h = size.height
         val radius = CornerRadius(h / 2.6f)
@@ -80,8 +80,9 @@ fun SystemBatteryIcon(percent: Int, charging: Boolean, modifier: Modifier = Modi
         }
         if (charging) {
             // Lightning bolt to the right of the battery.
-            val x = bodyW + 6.dp.toPx()
-            val w = size.width - x
+            // About 0.6 : 1 width to height, like the system bolt.
+            val w = h * 0.6f
+            val x = size.width - w
             val bolt = Path().apply {
                 moveTo(x + w * 0.62f, 0f)
                 lineTo(x + w * 0.05f, h * 0.58f)
