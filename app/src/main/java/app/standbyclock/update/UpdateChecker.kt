@@ -40,7 +40,7 @@ sealed interface UpdateCheck {
 
 /** Checks the GitHub releases of the repo for a newer signed APK. */
 object UpdateChecker {
-    private const val REPO = "Madamas/screen-standby"
+    private const val REPO = "Madamas/standby-clock"
     private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
     const val USER_AGENT = "StandByClock-updater"
 
