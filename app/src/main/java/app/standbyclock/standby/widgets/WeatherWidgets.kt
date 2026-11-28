@@ -122,6 +122,7 @@ fun WeatherNowWidget(settings: AppSettings) = WithWeather { w ->
     val label = stringResource(w.label)
 
     WidgetCard(tinted = true) {
+        OpenMeteoCredit()
         Column(
             Modifier
                 .fillMaxSize()
@@ -187,6 +188,7 @@ fun WeatherForecastWidget(settings: AppSettings) = WithWeather { w ->
     val locale = appLocale()
 
     WidgetCard(tinted = true) {
+        OpenMeteoCredit()
         Column(
             Modifier
                 .fillMaxSize()
@@ -226,3 +228,23 @@ fun WeatherForecastWidget(settings: AppSettings) = WithWeather { w ->
         }
     }
 }
+
+/**
+ * Open-Meteo's data is CC BY 4.0 and they ask for a credit wherever it's shown. A small, dim
+ * label in the corner; the linked credits and licences are in Settings → Weather.
+ */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.OpenMeteoCredit() {
+    val c = LocalStandByColors.current
+    Text(
+        OPEN_METEO,
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 18.dp, bottom = 6.dp),
+        color = c.textTertiary.copy(alpha = 0.7f),
+        fontSize = 11.sp,
+    )
+}
+
+/** Brand name, not translated. */
+const val OPEN_METEO = "Open-Meteo"

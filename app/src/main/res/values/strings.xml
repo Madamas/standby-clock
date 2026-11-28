@@ -200,7 +200,6 @@
     <string name="data_city_hint">Type a city and tap search</string>
     <string name="data_search_failed">Couldn\'t search. Check your internet connection.</string>
     <string name="data_no_places">No places found</string>
-    <string name="data_weather_credit">Weather data: Open-Meteo (free, no account)</string>
 
     <!-- Notification (service/StandByService.kt) -->
     <string name="notif_channel_name">StandBy status</string>

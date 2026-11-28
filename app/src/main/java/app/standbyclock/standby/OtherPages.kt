@@ -60,6 +60,7 @@ import app.standbyclock.standby.widgets.AnalogClock
 import app.standbyclock.standby.widgets.FitText
 import app.standbyclock.standby.widgets.LocalStandByData
 import app.standbyclock.standby.widgets.SText
+import app.standbyclock.standby.widgets.OpenMeteoCredit
 import app.standbyclock.standby.widgets.SystemBatteryIcon
 import app.standbyclock.standby.widgets.displayTitle
 import app.standbyclock.ui.theme.LocalStandByColors
@@ -159,6 +160,7 @@ fun BigClockPage(settings: AppSettings, now: LocalDateTime) {
     val time = now.clock(settings.use24h)
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+        if (weatherLine != null) OpenMeteoCredit()
         when (settings.clockStyle) {
             ClockStyle.Bold -> Column(
                 Modifier.align(Alignment.Center).padding(horizontal = 48.dp),

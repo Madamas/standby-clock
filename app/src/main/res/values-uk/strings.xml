@@ -198,7 +198,6 @@
     <string name="data_city_hint">Введіть назву міста й натисніть «Пошук»</string>
     <string name="data_search_failed">Не вдалося виконати пошук. Перевірте з’єднання з інтернетом.</string>
     <string name="data_no_places">Нічого не знайдено</string>
-    <string name="data_weather_credit">Дані про погоду: Open-Meteo (безкоштовно, без облікового запису)</string>
 
     <!-- Notification (service/StandByService.kt) -->
     <string name="notif_channel_name">Стан StandBy</string>

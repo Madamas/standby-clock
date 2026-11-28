@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Data credits in Settings → Weather. %1$s/%2$s become links (brand names, not translated). -->
+    <string name="credit_weather">Weather and air quality: %1$s (%2$s)</string>
+    <string name="credit_air_quality">Air quality data: %1$s</string>
+    <string name="credit_city_search">City search: %1$s (%2$s)</string>
+</resources>

@@ -200,7 +200,7 @@ private fun WeatherSection(settings: AppSettings, permissions: PermissionsUi) {
                 )
             }
         }
-        Hint(stringResource(R.string.data_weather_credit))
+        DataCredits()
         Spacer(Modifier.height(12.dp))
     }
 }

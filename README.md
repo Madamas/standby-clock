@@ -41,7 +41,20 @@ clock with widgets. Built for (and tested on) a Pixel 9 Pro XL running Android 1
 - **English and Ukrainian**, with Android's per-app language setting.
 - **In-app updates** from this repository's releases.
 
-Weather data comes from [Open-Meteo](https://open-meteo.com/) (free, no account).
+## Data and credits
+
+- Weather and air quality: [Open-Meteo.com](https://open-meteo.com/), licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app uses Open-Meteo's free,
+  non-commercial tier: about one forecast and one air-quality request per 30 minutes while
+  StandBy is on screen, well inside its limits. Selling the app or adding ads would need a paid
+  Open-Meteo plan.
+- Air quality data: [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/),
+  via Open-Meteo.
+- City search: [GeoNames](https://www.geonames.org/), licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via Open-Meteo.
+
+The app credits Open-Meteo on every widget that shows its data and links all sources under
+Settings → Weather, calendar & units.
 
 ## Install
 

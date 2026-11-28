@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Data credits in Settings → Weather. %1$s/%2$s become links (brand names, not translated). -->
+    <string name="credit_weather">Погода та якість повітря: %1$s (%2$s)</string>
+    <string name="credit_air_quality">Дані про якість повітря: %1$s</string>
+    <string name="credit_city_search">Пошук міст: %1$s (%2$s)</string>
+</resources>
