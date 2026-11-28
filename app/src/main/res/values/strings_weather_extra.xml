@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Weather: rain in the next 2 hours (from 15-minute forecasts) -->
+    <plurals name="weather_rain_in">
+        <item quantity="one">Rain in %d min</item>
+        <item quantity="other">Rain in %d min</item>
+    </plurals>
+    <plurals name="weather_rain_stops_in">
+        <item quantity="one">Rain stops in %d min</item>
+        <item quantity="other">Rain stops in %d min</item>
+    </plurals>
+    <string name="weather_raining">Raining</string>
+
+    <!-- Weather: air quality, European AQI. %1$s is the band below, %2$d the index. -->
+    <string name="weather_air_quality">Air quality · %1$s (%2$d)</string>
+    <string name="weather_aqi_good">Good</string>
+    <string name="weather_aqi_fair">Fair</string>
+    <string name="weather_aqi_moderate">Moderate</string>
+    <string name="weather_aqi_poor">Poor</string>
+    <string name="weather_aqi_very_poor">Very poor</string>
+    <string name="weather_aqi_extremely_poor">Extremely poor</string>
+</resources>

@@ -8,6 +8,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -89,7 +92,8 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        val shown = photo.takeIf { !c.isNight }
+        val demoPhoto = if (LocalDemo.current) remember { app.standbyclock.data.DemoData.photo.asImageBitmap() } else null
+        val shown = (demoPhoto ?: photo).takeIf { !c.isNight }
         Crossfade(shown, animationSpec = tween(1200), label = "photo") { bmp ->
             if (bmp != null) {
                 Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -110,6 +114,7 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
         Column(
             Modifier
                 .align(Alignment.BottomStart)
+                .windowInsetsPadding(WindowInsets.displayCutout)
                 .padding(start = 40.dp, bottom = 30.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color.Black.copy(alpha = 0.55f))
@@ -123,6 +128,7 @@ fun PhotosPage(settings: AppSettings, now: LocalDateTime) {
             Row(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.displayCutout)
                     .padding(end = 34.dp, bottom = 36.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color.Black.copy(alpha = 0.55f))
@@ -152,7 +158,7 @@ fun BigClockPage(settings: AppSettings, now: LocalDateTime) {
     val next = data.events?.firstOrNull { !it.allDay && it.start > now }
     val time = now.clock(settings.use24h)
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         when (settings.clockStyle) {
             ClockStyle.Bold -> Column(
                 Modifier.align(Alignment.Center).padding(horizontal = 48.dp),

@@ -81,6 +81,9 @@ jobs:
           # Strip any whitespace/line endings a copy-paste may have added.
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/release.jks"
 
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
       - name: Build signed release APK
         env:
           SIGNING_KEYSTORE: ${{ runner.temp }}/release.jks

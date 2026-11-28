@@ -1,6 +1,9 @@
 package app.standbyclock.standby.widgets
 
-import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.runtime.remember
+import app.standbyclock.data.WorldClocks
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -132,18 +135,18 @@ fun AnalogClock(now: LocalDateTime, modifier: Modifier = Modifier, showFace: Boo
     }
 }
 
-private data class City(@StringRes val name: Int, val zone: ZoneId)
-
-private val worldClocks = listOf(
-    City(R.string.world_clock_london, ZoneId.of("Europe/London")),
-    City(R.string.world_clock_new_york, ZoneId.of("America/New_York")),
-    City(R.string.world_clock_tokyo, ZoneId.of("Asia/Tokyo")),
-)
-
 @Composable
 fun WorldClockWidget(now: LocalDateTime, settings: AppSettings) {
     val c = LocalStandByColors.current
+    val locale = appLocale()
     val local = ZonedDateTime.of(now, ZoneId.systemDefault())
+    // Up to four cities fit; names come from the zone in the app's language.
+    val cities = remember(settings.worldClocks, locale) {
+        settings.worldClocks.mapNotNull { id ->
+            runCatching { ZoneId.of(id) }.getOrNull()?.let { WorldClocks.cityName(id, locale) to it }
+        }.take(4)
+    }
+    if (cities.isEmpty()) return WidgetMessage(Icons.Outlined.Public, stringResource(R.string.worldclock_empty))
     WidgetCard {
         Column(
             Modifier
@@ -151,8 +154,8 @@ fun WorldClockWidget(now: LocalDateTime, settings: AppSettings) {
                 .padding(horizontal = 34.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            worldClocks.forEach { city ->
-                val there = local.withZoneSameInstant(city.zone)
+            cities.forEach { (cityName, zone) ->
+                val there = local.withZoneSameInstant(zone)
                 val diffH = Duration.between(local.toLocalDateTime(), there.toLocalDateTime()).toMinutes() / 60f
                 val day = stringResource(
                     when (there.toLocalDate().compareTo(local.toLocalDate())) {
@@ -165,7 +168,7 @@ fun WorldClockWidget(now: LocalDateTime, settings: AppSettings) {
                 else stringResource(R.string.unit_hours_signed, diffH.toInt()).replace("-", "−")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        SText(stringResource(city.name), 24.sp, c.text, weight = FontWeight.Bold)
+                        SText(cityName, 24.sp, c.text, weight = FontWeight.Bold)
                         SText("$day · $diff", 17.sp, c.textSecondary)
                     }
                     SText(there.toLocalTime().clock(settings.use24h), 46.sp, c.text, weight = FontWeight.SemiBold)

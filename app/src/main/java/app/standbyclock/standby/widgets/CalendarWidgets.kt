@@ -49,9 +49,12 @@ private fun CalEvent.isOn(day: LocalDate) =
 private fun range(e: CalEvent, use24h: Boolean) =
     if (e.allDay) stringResource(R.string.calendar_all_day) else "${e.start.clock(use24h)} – ${e.end.clock(use24h)}"
 
-/** The event's title, or "(No title)" for an untitled one. */
+/** The event's title, "(No title)" for an untitled one, or just "Event" while details are hidden. */
 @Composable
-fun CalEvent.displayTitle(): String = title.ifBlank { stringResource(R.string.calendar_no_title) }
+fun CalEvent.displayTitle(): String = when {
+    LocalPrivate.current -> stringResource(R.string.private_event)
+    else -> title.ifBlank { stringResource(R.string.calendar_no_title) }
+}
 
 @Composable
 private fun NoAccessMessage() = WidgetMessage(Icons.Outlined.CalendarMonth, stringResource(R.string.calendar_no_access))
@@ -194,7 +197,8 @@ fun NextEventWidget(now: LocalDateTime, settings: AppSettings) {
             Spacer(Modifier.height(16.dp))
             SText(next.displayTitle(), 46.sp, c.text, weight = FontWeight.Bold, maxLines = 2)
             Spacer(Modifier.height(10.dp))
-            SText(range(next, settings.use24h) + (next.location?.let { " · $it" } ?: ""), 22.sp, c.textSecondary)
+            val place = next.location?.takeUnless { LocalPrivate.current }
+            SText(range(next, settings.use24h) + (place?.let { " · $it" } ?: ""), 22.sp, c.textSecondary)
             Spacer(Modifier.weight(1f))
             val mins = Duration.between(now, next.start).toMinutes()
             val inText = if (mins < 60) stringResource(R.string.in_minutes, mins.toInt())

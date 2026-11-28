@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clock fonts -->
+    <string name="font_default">Default</string>
+    <string name="font_google_sans">Google Sans</string>
+    <string name="font_condensed">Condensed</string>
+    <string name="font_light">Light</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Monospace</string>
+
+    <!-- Double-tap actions -->
+    <string name="double_tap_none">Nothing</string>
+    <string name="double_tap_toggle_night">Switch night mode</string>
+    <string name="double_tap_blank">Turn the screen black</string>
+
+    <!-- Appearance: extra options -->
+    <string name="appearance_clock_font">Clock font</string>
+    <string name="appearance_follow_dnd">Also during Do Not Disturb</string>
+    <string name="appearance_follow_dnd_summary">Includes Bedtime mode</string>
+    <string name="appearance_section_bedside">Bedside</string>
+    <string name="appearance_blackout">Go black at night</string>
+    <string name="appearance_blackout_summary">After a while without a touch or movement. Tap or move the phone to wake it.</string>
+    <string name="appearance_blackout_after">Go black after</string>
+    <string name="appearance_sunrise">Sunrise before alarm</string>
+    <string name="appearance_sunrise_summary">Brightens the screen with warm light before your next alarm</string>
+    <string name="appearance_double_tap">Double-tap</string>
+    <string name="appearance_low_refresh">Low refresh rate</string>
+    <string name="appearance_low_refresh_summary">Lets the display slow down to 1 Hz when nothing moves. Saves battery.</string>
+    <string name="option_off">Off</string>
+
+    <!-- Privacy and notifications -->
+    <string name="privacy_section">Privacy &amp; notifications</string>
+    <string name="privacy_hide_locked">Hide details while locked</string>
+    <string name="privacy_hide_locked_summary">Event names, songs and notification text stay hidden until you unlock</string>
+    <string name="privacy_banners">Show new notifications</string>
+    <string name="privacy_banners_summary">Briefly shows them at the top of StandBy. Needs notification access.</string>
+
+    <!-- World clock -->
+    <string name="worldclock_section">World clock</string>
+    <string name="worldclock_add">Add city</string>
+    <string name="worldclock_search">Search for a city</string>
+    <string name="worldclock_empty">No cities yet</string>
+
+    <!-- Hidden details on the StandBy screen -->
+    <string name="private_event">Event</string>
+    <plurals name="private_event_count">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
+    <string name="private_music">Music playing</string>
+    <string name="private_notification">New notification</string>
+</resources>

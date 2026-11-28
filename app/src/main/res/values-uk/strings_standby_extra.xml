@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clock fonts -->
+    <string name="font_default">Стандартний</string>
+    <string name="font_google_sans">Google Sans</string>
+    <string name="font_condensed">Вузький</string>
+    <string name="font_light">Тонкий</string>
+    <string name="font_serif">Із засічками</string>
+    <string name="font_mono">Моноширинний</string>
+
+    <!-- Double-tap actions -->
+    <string name="double_tap_none">Нічого</string>
+    <string name="double_tap_toggle_night">Перемкнути нічний режим</string>
+    <string name="double_tap_blank">Зробити екран чорним</string>
+
+    <!-- Appearance: extra options -->
+    <string name="appearance_clock_font">Шрифт годинника</string>
+    <string name="appearance_follow_dnd">Також у режимі «Не турбувати»</string>
+    <string name="appearance_follow_dnd_summary">Зокрема в режимі сну</string>
+    <string name="appearance_section_bedside">Біля ліжка</string>
+    <string name="appearance_blackout">Чорний екран уночі</string>
+    <string name="appearance_blackout_summary">Якщо якийсь час не торкатися й не рухати телефон. Торкніться або поворушіть його, щоб розбудити.</string>
+    <string name="appearance_blackout_after">Чорний екран через</string>
+    <string name="appearance_sunrise">Світанок перед будильником</string>
+    <string name="appearance_sunrise_summary">Поступово освітлює екран теплим світлом перед наступним будильником</string>
+    <string name="appearance_double_tap">Подвійний дотик</string>
+    <string name="appearance_low_refresh">Низька частота оновлення</string>
+    <string name="appearance_low_refresh_summary">Дає екрану сповільнюватися до 1 Гц, коли нічого не рухається. Економить заряд.</string>
+    <string name="option_off">Вимкнено</string>
+
+    <!-- Privacy and notifications -->
+    <string name="privacy_section">Конфіденційність і сповіщення</string>
+    <string name="privacy_hide_locked">Приховувати деталі, коли заблоковано</string>
+    <string name="privacy_hide_locked_summary">Назви подій, пісень і текст сповіщень приховано, доки ви не розблокуєте телефон</string>
+    <string name="privacy_banners">Показувати нові сповіщення</string>
+    <string name="privacy_banners_summary">Ненадовго показує їх угорі StandBy. Потрібен доступ до сповіщень.</string>
+
+    <!-- World clock -->
+    <string name="worldclock_section">Світовий час</string>
+    <string name="worldclock_add">Додати місто</string>
+    <string name="worldclock_search">Пошук міста</string>
+    <string name="worldclock_empty">Ще немає міст</string>
+
+    <!-- Hidden details on the StandBy screen -->
+    <string name="private_event">Подія</string>
+    <plurals name="private_event_count">
+        <item quantity="one">%d подія</item>
+        <item quantity="few">%d події</item>
+        <item quantity="many">%d подій</item>
+        <item quantity="other">%d події</item>
+    </plurals>
+    <string name="private_music">Грає музика</string>
+    <string name="private_notification">Нове сповіщення</string>
+</resources>

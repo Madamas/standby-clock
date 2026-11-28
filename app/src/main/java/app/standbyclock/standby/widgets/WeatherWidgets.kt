@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.WbCloudy
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,8 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.standbyclock.R
@@ -68,6 +72,32 @@ fun Condition.icon(): ImageVector = when (this) {
 /** The place name, or "Current location" when the device location has no name. */
 @Composable
 private fun WeatherInfo.placeName(): String = place.ifBlank { stringResource(R.string.weather_current_location) }
+
+/** "Rain in 20 min" / "Rain stops in 35 min" / "Raining", or null when no rain is due within 2 h. */
+@Composable
+private fun WeatherInfo.rainLine(): String? {
+    val inMin = rainInMinutes ?: return null
+    val stops = rainStopsInMinutes
+    return when {
+        inMin > 0 -> pluralStringResource(R.plurals.weather_rain_in, inMin, inMin)
+        stops != null -> pluralStringResource(R.plurals.weather_rain_stops_in, stops, stops)
+        else -> stringResource(R.string.weather_raining)
+    }
+}
+
+/** "Air quality · Good (23)", using the European AQI bands. */
+@Composable
+private fun airQualityLine(aqi: Int): String {
+    val band = when {
+        aqi <= 20 -> R.string.weather_aqi_good
+        aqi <= 40 -> R.string.weather_aqi_fair
+        aqi <= 60 -> R.string.weather_aqi_moderate
+        aqi <= 80 -> R.string.weather_aqi_poor
+        aqi <= 100 -> R.string.weather_aqi_very_poor
+        else -> R.string.weather_aqi_extremely_poor
+    }
+    return stringResource(R.string.weather_air_quality, stringResource(band), aqi)
+}
 
 private val WeatherSecondary = Color(0xFFB9C7DA)
 private val WeatherIcon = Color(0xFFDCE6F2)
@@ -110,6 +140,22 @@ fun WeatherNowWidget(settings: AppSettings) = WithWeather { w ->
                     Icon(w.condition.icon(), label, Modifier.size(60.dp), tint = iconTint)
                     SText(label, 22.sp, c.text, weight = FontWeight.SemiBold)
                     SText(stringResource(R.string.weather_high_low, w.highC.degrees(f), w.lowC.degrees(f)), 19.sp, secondary)
+                    // Rain soon matters more than air quality, so it wins the one spare line.
+                    val extra = w.rainLine() ?: w.aqi?.let { airQualityLine(it) }
+                    // Capped and wrapping, so a long line ("Якість повітря · Задовільна (30)")
+                    // doesn't squeeze the temperature.
+                    if (extra != null) {
+                        Text(
+                            extra,
+                            Modifier.widthIn(max = 210.dp),
+                            color = secondary,
+                            fontSize = 19.sp,
+                            lineHeight = 19.sp * 1.15f,
+                            textAlign = TextAlign.End,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             HorizontalDivider(color = c.cardTintedLine)
@@ -137,7 +183,7 @@ fun WeatherForecastWidget(settings: AppSettings) = WithWeather { w ->
     val lo = w.days.minOfOrNull { it.lowC } ?: 0
     val hi = w.days.maxOfOrNull { it.highC } ?: 1
     val span = (hi - lo).coerceAtLeast(1).toFloat()
-    val today = LocalDate.now()
+    val today = app.standbyclock.standby.LocalFixedTime.current?.toLocalDate() ?: LocalDate.now()
     val locale = appLocale()
 
     WidgetCard(tinted = true) {
@@ -147,7 +193,8 @@ fun WeatherForecastWidget(settings: AppSettings) = WithWeather { w ->
                 .padding(horizontal = 30.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            SText(pluralStringResource(R.plurals.weather_place_days, w.days.size, w.placeName(), w.days.size), 20.sp, secondary, weight = FontWeight.SemiBold)
+            val header = pluralStringResource(R.plurals.weather_place_days, w.days.size, w.placeName(), w.days.size)
+            SText(listOfNotNull(header, w.rainLine()).joinToString(" · "), 20.sp, secondary, weight = FontWeight.SemiBold)
             w.days.forEach { d ->
                 val label = if (d.date == today) stringResource(R.string.day_today)
                 else d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).capitalized(locale)

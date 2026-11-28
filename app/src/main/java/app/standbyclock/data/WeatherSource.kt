@@ -23,8 +23,11 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
@@ -33,6 +36,11 @@ import kotlin.math.roundToInt
 object WeatherSource {
     private const val TAG = "WeatherSource"
     private const val REFRESH_MS = 30 * 60_000L
+    /** Air quality changes slowly, but past this a cached reading is better hidden than shown. */
+    private const val AQI_MAX_AGE_MS = 3 * 60 * 60_000L
+    /** 15-minute precipitation at or above this counts as rain. */
+    private const val RAIN_MM = 0.1
+    private const val RAIN_WINDOW_MIN = 120L
 
     data class Place(val name: String, val detail: String, val lat: Double, val lon: Double)
 
@@ -60,7 +68,7 @@ object WeatherSource {
         val key = "%.2f,%.2f".format(Locale.US, place.lat, place.lon)
         val cached = prefs.getString("json", null)?.takeIf { prefs.getString("key", null) == key }
         val cachedAt = prefs.getLong("at", 0L)
-        var lastGood: WeatherInfo? = cached?.let { runCatching { parse(it, place.name) }.getOrNull() }
+        var lastGood: WeatherInfo? = cached?.let { runCatching { parse(it, cachedAqi(prefs, key), place.name) }.getOrNull() }
         emit(lastGood?.let { WeatherState.Ready(it) } ?: WeatherState.Loading)
 
         var nextFetch = if (lastGood != null) cachedAt + REFRESH_MS else 0L
@@ -69,7 +77,17 @@ object WeatherSource {
             if (now >= nextFetch) {
                 val body = runCatching { fetchForecast(place.lat, place.lon) }
                     .onFailure { Log.w(TAG, "Forecast failed", it) }.getOrNull()
-                val info = body?.let { runCatching { parse(it, place.name) }.getOrNull() }
+                val info = body?.let { runCatching { parse(it, null, place.name) }.getOrNull() }?.let { w ->
+                    // Air quality is a separate API; if it fails, weather still shows (with the last
+                    // reading if it's recent enough, else without one).
+                    val aqiBody = runCatching { fetchAirQuality(place.lat, place.lon) }
+                        .onFailure { Log.w(TAG, "Air quality failed", it) }.getOrNull()
+                        ?.takeIf { runCatching { parseAqi(it) }.getOrNull() != null }
+                    if (aqiBody != null) {
+                        prefs.edit().putString("aqi_json", aqiBody).putString("aqi_key", key).putLong("aqi_at", now).apply()
+                    }
+                    w.copy(aqi = cachedAqi(prefs, key))
+                }
                 if (info != null) {
                     prefs.edit().putString("json", body).putString("key", key).putLong("at", now).apply()
                     lastGood = info
@@ -80,8 +98,8 @@ object WeatherSource {
                     nextFetch = now + 5 * 60_000L // retry sooner after a failure
                 }
             } else if (lastGood != null) {
-                // Re-parse so "next hours" moves on as time passes.
-                prefs.getString("json", null)?.let { j -> runCatching { parse(j, place.name) }.getOrNull() }
+                // Re-parse so "next hours" and "rain in…" move on as time passes.
+                prefs.getString("json", null)?.let { j -> runCatching { parse(j, cachedAqi(prefs, key), place.name) }.getOrNull() }
                     ?.let { emit(WeatherState.Ready(it)) }
             }
             delay(10 * 60_000L)
@@ -113,8 +131,29 @@ object WeatherSource {
             "&current=temperature_2m,weather_code,is_day" +
             "&hourly=temperature_2m,weather_code,is_day" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+            // 6 h of 15-minute slots from now: covers the 2 h "rain soon" window even when the
+            // cache is re-read between refreshes, without 6 days' worth of slots.
+            "&minutely_15=precipitation&forecast_minutely_15=24" +
             "&timezone=auto&forecast_days=6"
         return get(url)
+    }
+
+    private fun fetchAirQuality(lat: Double, lon: Double): String =
+        get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f".format(Locale.US, lat, lon) +
+            "&current=european_aqi")
+
+    /** European AQI from an air-quality response, or null if it has none. */
+    private fun parseAqi(body: String): Int? {
+        val cur = JSONObject(body).optJSONObject("current") ?: return null
+        if (cur.isNull("european_aqi")) return null
+        return cur.getDouble("european_aqi").roundToInt()
+    }
+
+    /** The cached AQI for this place, if it isn't too old. */
+    private fun cachedAqi(prefs: android.content.SharedPreferences, key: String): Int? {
+        if (prefs.getString("aqi_key", null) != key) return null
+        if (System.currentTimeMillis() - prefs.getLong("aqi_at", 0L) > AQI_MAX_AGE_MS) return null
+        return prefs.getString("aqi_json", null)?.let { runCatching { parseAqi(it) }.getOrNull() }
     }
 
     private fun get(url: String): String {
@@ -130,8 +169,12 @@ object WeatherSource {
         }
     }
 
-    private fun parse(body: String, place: String): WeatherInfo {
+    private fun parse(body: String, aqi: Int?, place: String): WeatherInfo {
         val j = JSONObject(body)
+        // Times come back in the place's own timezone (timezone=auto), which may not be the
+        // phone's, so "now" has to be the place's local time too.
+        val offset = ZoneOffset.ofTotalSeconds(j.optInt("utc_offset_seconds", 0))
+        val now = LocalDateTime.ofEpochSecond(Instant.now().epochSecond, 0, offset)
         val cur = j.getJSONObject("current")
         val curCode = cur.getInt("weather_code")
         val curDay = cur.optInt("is_day", 1) == 1
@@ -141,7 +184,7 @@ object WeatherSource {
         val temps = hourly.getJSONArray("temperature_2m")
         val codes = hourly.getJSONArray("weather_code")
         val isDay = hourly.getJSONArray("is_day")
-        val nowHour = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
+        val nowHour = now.withMinute(0).withSecond(0).withNano(0)
         val hours = (0 until times.length())
             .map { i -> i to LocalDateTime.parse(times.getString(i)) }
             .filter { (_, t) -> t.isAfter(nowHour) }
@@ -153,12 +196,13 @@ object WeatherSource {
         val dCodes = daily.getJSONArray("weather_code")
         val dMax = daily.getJSONArray("temperature_2m_max")
         val dMin = daily.getJSONArray("temperature_2m_min")
-        val today = LocalDate.now()
+        val today = now.toLocalDate()
         val days = (0 until dTimes.length())
             .map { i -> WeatherDay(LocalDate.parse(dTimes.getString(i)), dMin.getDouble(i).roundToInt(), dMax.getDouble(i).roundToInt(), condition(dCodes.getInt(i), true)) }
             .filter { !it.date.isBefore(today) }
             .take(5)
         val todayDay = days.firstOrNull { it.date == today } ?: days.first()
+        val rain = rainSoon(j.optJSONObject("minutely_15"), now)
 
         return WeatherInfo(
             place = place,
@@ -169,7 +213,33 @@ object WeatherSource {
             lowC = todayDay.lowC,
             hours = hours,
             days = days,
+            rainInMinutes = rain?.first,
+            rainStopsInMinutes = rain?.second,
+            aqi = aqi,
         )
+    }
+
+    /**
+     * (minutes until rain starts, minutes until it stops) within the next 2 h, from the 15-minute
+     * slots; 0 for the first means it's raining now. null when no rain is expected (or no data).
+     */
+    private fun rainSoon(m: JSONObject?, now: LocalDateTime): Pair<Int, Int?>? {
+        val times = m?.optJSONArray("time") ?: return null
+        val precip = m.optJSONArray("precipitation") ?: return null
+        val end = now.plusMinutes(RAIN_WINDOW_MIN)
+        // Each value is the total of the 15 minutes before its time, so a slot starts 15 min earlier.
+        val slots = (0 until minOf(times.length(), precip.length()))
+            .map { i ->
+                val mm = precip.optDouble(i, 0.0).takeUnless { it.isNaN() } ?: 0.0
+                LocalDateTime.parse(times.getString(i)).minusMinutes(15) to (mm >= RAIN_MM)
+            }
+            .filter { (start, _) -> start.plusMinutes(15).isAfter(now) && start.isBefore(end) }
+        fun minutesTo(t: LocalDateTime) = Duration.between(now, t).toMinutes().toInt().coerceAtLeast(1)
+        val first = slots.firstOrNull() ?: return null
+        if (!first.first.isAfter(now) && first.second) {
+            return 0 to slots.firstOrNull { !it.second }?.first?.let(::minutesTo)
+        }
+        return slots.firstOrNull { it.second }?.first?.let { minutesTo(it) to null }
     }
 
     /** WMO weather codes, as used by Open-Meteo. */

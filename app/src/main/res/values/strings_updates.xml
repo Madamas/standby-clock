@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In-app updates (Home screen, "Updates" section) -->
+    <string name="updates_section">Updates</string>
+    <string name="updates_version">Version %1$s</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_up_to_date">You have the latest version</string>
+    <string name="updates_unavailable">Couldn\'t check for updates: %1$s</string>
+    <string name="updates_reason_not_found">no public releases found</string>
+    <string name="updates_reason_rate_limited">GitHub limit reached, try again later</string>
+    <string name="updates_reason_network">no connection</string>
+    <string name="updates_reason_no_apk">the latest release has no APK</string>
+    <string name="updates_reason_bad_response">unexpected response from GitHub</string>
+
+    <string name="updates_available">Version %1$s is available</string>
+    <string name="updates_available_size">Download size: %1$s</string>
+    <string name="updates_notes_more">Show more</string>
+    <string name="updates_notes_less">Show less</string>
+    <string name="updates_action_update">Update</string>
+    <string name="updates_action_retry">Try again</string>
+    <string name="updates_release_page">Release page</string>
+    <string name="updates_downloading_percent">Downloading… %1$d%%</string>
+    <string name="updates_downloading">Downloading…</string>
+    <string name="updates_installing">Installing…</string>
+    <string name="updates_confirm">Confirm the installation in the system dialog</string>
+    <string name="updates_installed">Update installed</string>
+    <string name="updates_needs_permission">Allow this app to install updates, then come back here.</string>
+    <string name="updates_open_settings">Open settings</string>
+
+    <string name="updates_error_download">Download failed. Check your connection and try again.</string>
+    <string name="updates_error_size">The download was incomplete. Try again.</string>
+    <string name="updates_error_storage">Couldn\'t save the update.</string>
+    <string name="updates_error_no_space">Not enough free space for the update.</string>
+    <string name="updates_error_signature">This copy was installed from a different build; uninstall it first, then install the release.</string>
+    <string name="updates_error_aborted">Installation was cancelled.</string>
+    <string name="updates_error_failed">Installation failed: %1$s</string>
+    <string name="updates_error_failed_plain">Installation failed.</string>
+</resources>

@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- In-app updates: install newer release APKs downloaded from GitHub -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Lets the Now playing widget show the name of the music app -->
     <queries>
@@ -105,6 +107,11 @@
 
         <receiver
             android:name=".service.ControlReceiver"
+            android:exported="false" />
+
+        <!-- Results of in-app update installs (PackageInstaller session callbacks) -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
             android:exported="false" />
     </application>
 </manifest>

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -19,9 +20,13 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
+/** A frozen "now" for demo screenshots; null = the real clock. */
+val LocalFixedTime = compositionLocalOf<LocalDateTime?> { null }
+
 /** The current time, updated on every whole second while on screen. */
 @Composable
 fun rememberNow(): State<LocalDateTime> {
+    LocalFixedTime.current?.let { fixed -> return remember(fixed) { mutableStateOf(fixed) } }
     val now = remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {

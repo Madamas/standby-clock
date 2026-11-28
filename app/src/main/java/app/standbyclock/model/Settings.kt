@@ -70,6 +70,26 @@ enum class NightMode(@StringRes val title: Int, @StringRes val summary: Int?) {
     Schedule(R.string.night_schedule, null),
 }
 
+/**
+ * Font for the big clock digits. These are fonts already on the phone (Pixel ships Google Sans);
+ * a missing one quietly falls back to the default.
+ */
+enum class ClockFont(@StringRes val label: Int, val deviceFamily: String?) {
+    Default(R.string.font_default, null),
+    GoogleSans(R.string.font_google_sans, "google-sans"),
+    Condensed(R.string.font_condensed, "sans-serif-condensed"),
+    Light(R.string.font_light, "sans-serif-light"),
+    Serif(R.string.font_serif, "serif"),
+    Mono(R.string.font_mono, "monospace"),
+}
+
+/** What a double-tap on the StandBy screen does. */
+enum class DoubleTapAction(@StringRes val label: Int) {
+    None(R.string.double_tap_none),
+    ToggleNight(R.string.double_tap_toggle_night),
+    BlankScreen(R.string.double_tap_blank),
+}
+
 /** Unit symbols are the same in every language. */
 enum class TempUnit(val label: String) { Celsius("°C"), Fahrenheit("°F") }
 
@@ -137,6 +157,23 @@ data class AppSettings(
     val burnInProtection: Boolean = true,
     /** Off = widgets sit straight on black, no rounded card behind them. */
     val widgetBackgrounds: Boolean = false,
+    val clockFont: ClockFont = ClockFont.Default,
+    /** Night mode also turns on while Do Not Disturb / Bedtime mode is on. */
+    val nightFollowsDnd: Boolean = true,
+    /** At night, go fully black after [blackoutMinutes] without a touch or movement. */
+    val nightBlackout: Boolean = false,
+    val blackoutMinutes: Int = 5,
+    /** Brighten the screen with warm light this many minutes before the next alarm; null = off. */
+    val sunriseMinutes: Int? = null,
+    val doubleTap: DoubleTapAction = DoubleTapAction.ToggleNight,
+    /** Ask the display to refresh as slowly as possible (down to 1 Hz) when nothing moves. */
+    val lowRefreshRate: Boolean = true,
+
+    // Privacy and notifications
+    /** While the phone is locked, hide event titles, track names and notification text. */
+    val hideDetailsWhenLocked: Boolean = true,
+    /** Briefly show new notifications at the top of StandBy. */
+    val notificationBanners: Boolean = false,
 
     // Data and units
     val tempUnit: TempUnit = TempUnit.Celsius,
@@ -150,6 +187,8 @@ data class AppSettings(
     val showAllDayEvents: Boolean = true,
     val photoAlbum: String = Albums.FAVOURITES,
     val photoIntervalSeconds: Int = 60,
+    /** Time zone ids for the world clock widget. */
+    val worldClocks: List<String> = listOf("Europe/London", "America/New_York", "Asia/Tokyo"),
 
     // First-run
     val setupDone: Boolean = false,

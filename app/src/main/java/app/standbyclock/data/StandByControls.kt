@@ -17,14 +17,17 @@ object StandByControls {
         if (s.isPaused()) s.copy(pausedUntil = 0L) else s.copy(pausedUntil = pauseEnd(s.pauseDuration))
     }
 
-    private fun pauseEnd(d: PauseDuration): Long = when (d) {
-        PauseDuration.OneHour -> System.currentTimeMillis() + 60 * 60 * 1000L
+    internal fun pauseEnd(
+        d: PauseDuration,
+        now: LocalDateTime = LocalDateTime.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Long = when (d) {
+        PauseDuration.OneHour -> now.atZone(zone).toInstant().toEpochMilli() + 60 * 60 * 1000L
         PauseDuration.UntilTomorrow -> {
             // "Tomorrow" means the next 06:00, so pausing at 23:00 covers the night.
-            val now = LocalDateTime.now()
             var end = now.toLocalDate().atTime(LocalTime.of(6, 0))
             if (!end.isAfter(now)) end = end.plusDays(1)
-            end.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            end.atZone(zone).toInstant().toEpochMilli()
         }
         PauseDuration.UntilResumed -> Long.MAX_VALUE
     }

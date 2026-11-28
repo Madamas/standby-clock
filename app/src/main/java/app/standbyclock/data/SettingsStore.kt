@@ -31,7 +31,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 object SettingsStore {
     private const val TAG = "SettingsStore"
     private val KEY = stringPreferencesKey("settings_json")
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val saves = Channel<AppSettings>(Channel.CONFLATED)
 

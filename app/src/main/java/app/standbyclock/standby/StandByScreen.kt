@@ -1,9 +1,6 @@
 package app.standbyclock.standby
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.windowInsetsPadding
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -33,6 +30,38 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import android.os.SystemClock
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.standbyclock.R
+import app.standbyclock.media.NotificationBanner
+import app.standbyclock.media.NotificationBus
+import app.standbyclock.model.DoubleTapAction
+import app.standbyclock.standby.widgets.LocalClockFont
+import app.standbyclock.standby.widgets.LocalPrivate
+import app.standbyclock.standby.widgets.LocalStandByData
+import app.standbyclock.standby.widgets.SText
+import java.time.Duration
 import app.standbyclock.model.AppSettings
 import app.standbyclock.model.NightMode
 import app.standbyclock.model.PageType
@@ -41,6 +70,9 @@ import app.standbyclock.ui.theme.LocalStandByColors
 import app.standbyclock.ui.theme.rememberStandByColors
 import java.time.LocalDateTime
 import java.time.LocalTime
+
+/** Demo mode for README screenshots: made-up content only. */
+val LocalDemo = compositionLocalOf { false }
 
 /** SystemClock.elapsedRealtime() of the last touch on the StandBy screen. */
 val LocalLastTouch = compositionLocalOf { 0L }
@@ -57,19 +89,48 @@ fun StandByScreen(
     settings: AppSettings,
     forceNight: Boolean,
     darkRoom: Boolean,
-    blank: Boolean,
+    dnd: Boolean,
+    locked: Boolean,
+    faceDown: Boolean,
+    /** elapsedRealtime of the last touch or noticeable movement. */
+    lastActivity: Long,
     onBrightness: (Float) -> Unit,
+    /** true when nothing animates, so the display may slow its refresh rate. */
+    onIdle: (Boolean) -> Unit,
 ) {
     val now by rememberNow()
-    val night = forceNight || when (settings.nightMode) {
+    val tick = now // read here so this scope re-checks timers every second
+    val data = LocalStandByData.current
+
+    // Sunrise: the last [sunriseMinutes] before the next alarm, progress 0 → 1.
+    val sunrise = settings.sunriseMinutes?.let { window ->
+        data.nextAlarm?.let { alarm ->
+            val mins = Duration.between(tick, alarm).seconds / 60f
+            if (mins in 0f..window.toFloat()) 1f - mins / window else null
+        }
+    }
+
+    // Double-tap can flip night mode for this session, or blank the screen until the next touch.
+    var nightOverride by remember { mutableStateOf<Boolean?>(null) }
+    var blankedAt by remember { mutableLongStateOf(0L) }
+    val autoNight = when (settings.nightMode) {
         NightMode.Off -> false
         NightMode.Automatic -> darkRoom
-        NightMode.Schedule -> isNightBySchedule(settings, now.toLocalTime())
-    }
+        NightMode.Schedule -> isNightBySchedule(settings, tick.toLocalTime())
+    } || (settings.nightFollowsDnd && dnd)
+    val night = sunrise == null && (forceNight || (nightOverride ?: autoNight))
+    val lastTouch = LocalLastTouch.current
+    val blankedByTap = blankedAt > lastTouch
+    val idleMs = SystemClock.elapsedRealtime() - lastActivity
+    val blackout = night && settings.nightBlackout && idleMs > settings.blackoutMinutes * 60_000L
+    val dark = faceDown || blankedByTap || blackout
+
     val colors = rememberStandByColors(settings.accent, night, settings.widgetBackgrounds)
+    val clockFont = remember(settings.clockFont) {
+        settings.clockFont.deviceFamily?.let { FontFamily(Font(DeviceFontFamilyName(it), FontWeight.Bold), Font(DeviceFontFamilyName(it), FontWeight.Light, )) }
+    }
     val pages = settings.pages.filter { it.enabled }.map { it.type }.ifEmpty { listOf(PageType.BigClock) }
     var editing by remember { mutableStateOf<StackSide?>(null) }
-    val lastTouch = LocalLastTouch.current
     var recentlyTouched by remember { mutableStateOf(true) }
     LaunchedEffect(lastTouch) {
         recentlyTouched = true
@@ -78,17 +139,61 @@ fun StandByScreen(
     }
     val chromeAlpha by animateFloatAsState(if (recentlyTouched || editing != null) 1f else 0f, tween(600), label = "chrome")
 
-    LaunchedEffect(night, settings.brightness, settings.nightBrightness) {
-        onBrightness(if (night) settings.nightBrightness else settings.brightness)
-    }
+    val base = if (night) settings.nightBrightness else settings.brightness
+    val brightness = sunrise?.let { base + (1f - base) * it } ?: base
+    LaunchedEffect(brightness) { onBrightness(brightness) }
 
-    CompositionLocalProvider(LocalStandByColors provides colors, LocalChromeAlpha provides chromeAlpha) {
+    // Low refresh rate once nothing moves: no recent touch, no music wave, no sunrise fade.
+    val idle = settings.lowRefreshRate && !recentlyTouched && editing == null &&
+        data.media?.playing != true && sunrise == null
+    LaunchedEffect(idle) { onIdle(idle) }
+
+    // New-notification banner, shown for a few seconds.
+    var banner by remember { mutableStateOf<NotificationBanner?>(null) }
+    LaunchedEffect(settings.notificationBanners) {
+        if (!settings.notificationBanners) return@LaunchedEffect
+        NotificationBus.banners.collect { b ->
+            banner = b
+            delay(BANNER_MS)
+            if (banner?.key == b.key) banner = null
+        }
+    }
+    val hidePrivate = settings.hideDetailsWhenLocked && locked
+
+    CompositionLocalProvider(
+        LocalStandByColors provides colors,
+        LocalChromeAlpha provides chromeAlpha,
+        LocalPrivate provides hidePrivate,
+        LocalClockFont provides clockFont,
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                // Keep content (stack dots especially) clear of the camera hole.
-                .windowInsetsPadding(WindowInsets.displayCutout),
+                .then(if (sunrise != null) Modifier.background(sunriseGlow(sunrise)) else Modifier)
+                // Watch for double-taps without taking taps away from widgets underneath.
+                .pointerInput(settings.doubleTap) {
+                    if (settings.doubleTap == DoubleTapAction.None) return@pointerInput
+                    var lastUp = 0L
+                    var lastPos = Offset.Zero
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                        val t = up.uptimeMillis
+                        val near = (up.position - lastPos).getDistance() < 60.dp.toPx()
+                        if (t - lastUp < 350 && near && (up.position - down.position).getDistance() < 30.dp.toPx()) {
+                            lastUp = 0L
+                            when (settings.doubleTap) {
+                                DoubleTapAction.ToggleNight -> nightOverride = !night
+                                DoubleTapAction.BlankScreen -> blankedAt = SystemClock.elapsedRealtime()
+                                DoubleTapAction.None -> Unit
+                            }
+                        } else {
+                            lastUp = t
+                            lastPos = up.position
+                        }
+                    }
+                },
         ) {
             val pager = rememberPagerState { pages.size }
             val shift = if (settings.burnInProtection && editing == null) burnInShift(now) else IntOffset.Zero
@@ -117,8 +222,66 @@ fun StandByScreen(
                         .alpha(chromeAlpha),
                 )
             }
-            // Face-down: draw nothing. On OLED, black pixels are simply off.
-            if (blank) Box(Modifier.fillMaxSize().background(Color.Black))
+            banner?.takeIf { !dark }?.let {
+                NotificationBannerView(it, hidePrivate, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
+            }
+
+            // Face-down, blanked by double-tap, or the night blackout: draw nothing (on OLED,
+            // black pixels are off). A touch only wakes it; it doesn't reach the widgets below.
+            if (dark) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown().consume()
+                                do {
+                                    val e = awaitPointerEvent()
+                                    e.changes.forEach { it.consume() }
+                                } while (e.changes.any { it.pressed })
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+private const val BANNER_MS = 6_000L
+
+/** Warm light that grows from the bottom edge as the alarm gets closer. */
+private fun sunriseGlow(progress: Float) = Brush.verticalGradient(
+    0f to Color.Transparent,
+    (1f - progress).coerceIn(0.05f, 0.9f) to Color(0xFF3A1606).copy(alpha = progress),
+    1f to Color(0xFFFF9A3C).copy(alpha = 0.35f + 0.65f * progress),
+)
+
+@Composable
+private fun NotificationBannerView(b: NotificationBanner, hidden: Boolean, modifier: Modifier) {
+    val c = LocalStandByColors.current
+    val icon = remember(b.icon) { b.icon?.asImageBitmap() }
+    Row(
+        modifier
+            .widthIn(max = 640.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (c.isNight) Color.Black else Color(0xFF1E1E1E))
+            .border(1.dp, c.track, RoundedCornerShape(24.dp))
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Image(icon, null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(c.accent))
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f, fill = false)) {
+            SText(b.app, 14.sp, c.textSecondary)
+            if (hidden) {
+                SText(stringResource(R.string.private_notification), 18.sp, c.text, weight = FontWeight.SemiBold)
+            } else {
+                if (b.title.isNotBlank()) SText(b.title, 18.sp, c.text, weight = FontWeight.SemiBold)
+                if (b.text.isNotBlank()) SText(b.text, 16.sp, c.textSecondary, maxLines = 2)
+            }
         }
     }
 }
@@ -143,13 +306,13 @@ private fun PageDots(count: Int, current: Int, modifier: Modifier) {
 }
 
 /** Moves everything by a few dp once a minute, in a loop, so no pixel stays lit for hours. */
-private fun burnInShift(now: LocalDateTime): IntOffset {
+internal fun burnInShift(now: LocalDateTime): IntOffset {
     val steps = listOf(0 to 0, 3 to 1, 4 to -2, 1 to -4, -2 to -3, -4 to 0, -3 to 3, 0 to 4)
     val (x, y) = steps[(now.hour * 60 + now.minute) % steps.size]
     return IntOffset(x, y)
 }
 
-private fun isNightBySchedule(settings: AppSettings, time: LocalTime): Boolean {
+internal fun isNightBySchedule(settings: AppSettings, time: LocalTime): Boolean {
     val start = settings.nightStart
     val end = settings.nightEnd
     return if (start <= end) time >= start && time < end else time >= start || time < end

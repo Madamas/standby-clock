@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "хв" is an abbreviation, so it doesn't change with the number. -->
+    <plurals name="weather_rain_in">
+        <item quantity="one">Дощ за %d хв</item>
+        <item quantity="few">Дощ за %d хв</item>
+        <item quantity="many">Дощ за %d хв</item>
+        <item quantity="other">Дощ за %d хв</item>
+    </plurals>
+    <plurals name="weather_rain_stops_in">
+        <item quantity="one">Дощ закінчиться за %d хв</item>
+        <item quantity="few">Дощ закінчиться за %d хв</item>
+        <item quantity="many">Дощ закінчиться за %d хв</item>
+        <item quantity="other">Дощ закінчиться за %d хв</item>
+    </plurals>
+    <string name="weather_raining">Іде дощ</string>
+
+    <!-- Bands agree with the feminine "якість". -->
+    <string name="weather_air_quality">Якість повітря · %1$s (%2$d)</string>
+    <string name="weather_aqi_good">Добра</string>
+    <string name="weather_aqi_fair">Задовільна</string>
+    <string name="weather_aqi_moderate">Помірна</string>
+    <string name="weather_aqi_poor">Погана</string>
+    <string name="weather_aqi_very_poor">Дуже погана</string>
+    <string name="weather_aqi_extremely_poor">Надзвичайно погана</string>
+</resources>

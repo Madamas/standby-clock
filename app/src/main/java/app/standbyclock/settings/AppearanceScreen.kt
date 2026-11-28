@@ -50,6 +50,8 @@ import app.standbyclock.data.SettingsStore
 import app.standbyclock.model.AccentChoice
 import app.standbyclock.model.AppSettings
 import app.standbyclock.model.ClockStyle
+import app.standbyclock.model.ClockFont
+import app.standbyclock.model.DoubleTapAction
 import app.standbyclock.model.NightMode
 import app.standbyclock.standby.clock
 import app.standbyclock.standby.widgets.FitText
@@ -75,6 +77,12 @@ fun AppearanceScreen(settings: AppSettings, onBack: () -> Unit, onPreviewNight: 
                         }
                     }
                 }
+                ChoiceRow(
+                    stringResource(R.string.appearance_clock_font),
+                    ClockFont.entries,
+                    settings.clockFont,
+                    { stringResource(it.label) },
+                ) { f -> SettingsStore.update { it.copy(clockFont = f) } }
             }
         }
 
@@ -108,6 +116,21 @@ fun AppearanceScreen(settings: AppSettings, onBack: () -> Unit, onPreviewNight: 
                     TimeRow(stringResource(R.string.appearance_night_starts), settings.nightStart, settings.use24h) { editingTime = true }
                     TimeRow(stringResource(R.string.appearance_night_ends), settings.nightEnd, settings.use24h) { editingTime = false }
                 }
+                RowDivider()
+                SwitchRow(stringResource(R.string.appearance_follow_dnd), stringResource(R.string.appearance_follow_dnd_summary), settings.nightFollowsDnd, { on ->
+                    SettingsStore.update { it.copy(nightFollowsDnd = on) }
+                })
+                SwitchRow(stringResource(R.string.appearance_blackout), stringResource(R.string.appearance_blackout_summary), settings.nightBlackout, { on ->
+                    SettingsStore.update { it.copy(nightBlackout = on) }
+                })
+                if (settings.nightBlackout) {
+                    ChoiceRow(
+                        stringResource(R.string.appearance_blackout_after),
+                        listOf(1, 5, 15, 30),
+                        settings.blackoutMinutes,
+                        { stringResource(R.string.unit_minutes, it) },
+                    ) { m -> SettingsStore.update { it.copy(blackoutMinutes = m) } }
+                }
                 FilledTonalButton(onClick = onPreviewNight, modifier = Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.appearance_preview_night))
                 }
@@ -125,6 +148,29 @@ fun AppearanceScreen(settings: AppSettings, onBack: () -> Unit, onPreviewNight: 
                 SwitchRow(stringResource(R.string.appearance_burn_in), stringResource(R.string.appearance_burn_in_summary), settings.burnInProtection, { on ->
                     SettingsStore.update { it.copy(burnInProtection = on) }
                 })
+                SwitchRow(stringResource(R.string.appearance_low_refresh), stringResource(R.string.appearance_low_refresh_summary), settings.lowRefreshRate, { on ->
+                    SettingsStore.update { it.copy(lowRefreshRate = on) }
+                })
+            }
+        }
+
+        item {
+            Section(stringResource(R.string.appearance_section_bedside)) {
+                ChoiceRow(
+                    stringResource(R.string.appearance_sunrise),
+                    listOf(null, 15, 30),
+                    settings.sunriseMinutes,
+                    { m -> if (m == null) stringResource(R.string.option_off) else stringResource(R.string.unit_minutes, m) },
+                ) { m -> SettingsStore.update { it.copy(sunriseMinutes = m) } }
+                Hint(stringResource(R.string.appearance_sunrise_summary))
+                Spacer(Modifier.height(8.dp))
+                RowDivider()
+                ChoiceRow(
+                    stringResource(R.string.appearance_double_tap),
+                    DoubleTapAction.entries,
+                    settings.doubleTap,
+                    { stringResource(it.label) },
+                ) { a -> SettingsStore.update { it.copy(doubleTap = a) } }
             }
         }
     }

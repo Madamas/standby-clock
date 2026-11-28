@@ -182,7 +182,8 @@ fun NowPlayingWidget(now: LocalDateTime) {
     val elapsed = if (t.playing && t.positionAt > 0) ((SystemClock.elapsedRealtime() - t.positionAt) * t.speed).toLong() else 0L
     val progress = if (t.durationMs > 0) ((t.positionMs + elapsed).toFloat() / t.durationMs).coerceIn(0f, 1f) else 0f
     val artBitmap = remember(t.art) { t.art?.asImageBitmap() }
-    val showArt = artBitmap != null && !c.isNight
+    val hidden = LocalPrivate.current
+    val showArt = artBitmap != null && !c.isNight && !hidden
     val onArt = if (showArt) Color(0xFFF5F5F5) else c.text
     val onArtDim = if (showArt) Color(0xFFD0D0D0) else c.textSecondary
     @Suppress("UNUSED_VARIABLE") val tick = now
@@ -217,8 +218,13 @@ fun NowPlayingWidget(now: LocalDateTime) {
                 .padding(start = 30.dp, end = 30.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            SText(t.title, 28.sp, onArt, weight = FontWeight.Bold)
-            SText(listOf(t.artist, t.app).filter { it.isNotBlank() }.joinToString(" · "), 18.sp, onArtDim)
+            if (hidden) {
+                SText(stringResource(R.string.private_music), 28.sp, onArt, weight = FontWeight.Bold)
+                SText(t.app, 18.sp, onArtDim)
+            } else {
+                SText(t.title, 28.sp, onArt, weight = FontWeight.Bold)
+                SText(listOf(t.artist, t.app).filter { it.isNotBlank() }.joinToString(" · "), 18.sp, onArtDim)
+            }
             Spacer(Modifier.height(8.dp))
             SquigglyProgress(
                 progress = progress,

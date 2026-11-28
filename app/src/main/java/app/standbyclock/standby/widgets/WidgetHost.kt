@@ -35,6 +35,12 @@ val WidgetShape = RoundedCornerShape(36.dp)
 /** Live data (battery, calendar, weather, alarm, media) for every widget on screen. */
 val LocalStandByData = compositionLocalOf { StandByData() }
 
+/** True while the phone is locked and the user chose to hide private details then. */
+val LocalPrivate = compositionLocalOf { false }
+
+/** Font family for big clock digits (null = default). */
+val LocalClockFont = compositionLocalOf<androidx.compose.ui.text.font.FontFamily?> { null }
+
 /** A quiet placeholder for a widget that has nothing to show yet. */
 @Composable
 fun WidgetMessage(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
@@ -137,6 +143,7 @@ fun FitText(
         style = TextStyle(
             color = color,
             fontWeight = weight,
+            fontFamily = LocalClockFont.current,
             letterSpacing = letterSpacing,
             fontFeatureSettings = "tnum",
             lineHeight = 1.em,

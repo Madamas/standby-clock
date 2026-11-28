@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -83,6 +86,8 @@ fun WidgetsPage(
     Row(
         Modifier
             .fillMaxSize()
+            // Keep the stacks (and their dots) clear of the camera hole.
+            .windowInsetsPadding(WindowInsets.displayCutout)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -199,7 +204,7 @@ private fun StackView(
 private const val MUSIC_RETURN_MS = 60_000L
 
 /** "Smart rotate": the widget most worth showing right now, if the stack has it. */
-private fun suggestWidget(widgets: List<WidgetType>, data: StandByData, now: LocalDateTime): WidgetType? {
+internal fun suggestWidget(widgets: List<WidgetType>, data: StandByData, now: LocalDateTime): WidgetType? {
     fun first(vararg types: WidgetType) = types.firstOrNull { it in widgets }
     if (data.media?.playing == true) first(WidgetType.NowPlaying)?.let { return it }
     val eventSoon = data.events.orEmpty().any {

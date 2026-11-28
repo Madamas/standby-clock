@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.standbyclock.update.UpdateManager
 import app.standbyclock.data.PermissionsUi
 import app.standbyclock.data.SettingsStore
 import app.standbyclock.data.StandByControls
@@ -53,6 +55,13 @@ fun HomeScreen(
     val missing = AppPermission.entries.count { it !in permissions.granted }
     val needsOverlay = settings.isAuto && AppPermission.Overlay !in permissions.granted
     val tileLabel = stringResource(R.string.tile_label)
+
+    // Each time the settings app comes to the front: update check (at most every 12 h), and pick
+    // up an install that was waiting for the "Install unknown apps" permission.
+    LifecycleResumeEffect(Unit) {
+        UpdateManager.onResume(ctx)
+        onPauseOrDispose { }
+    }
 
     SettingsPage(title = stringResource(R.string.app_name), onBack = null) {
         item { StatusCard(settings) }
@@ -156,6 +165,8 @@ fun HomeScreen(
                 }
             }
         }
+
+        item { UpdatesSection() }
 
         item {
             Button(onClick = onShowStandBy, modifier = Modifier.fillMaxWidth().height(56.dp)) {

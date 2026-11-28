@@ -1,7 +1,12 @@
 package app.standbyclock
 
+import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -12,6 +17,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +36,16 @@ import app.standbyclock.data.SettingsStore
 import app.standbyclock.data.StandByData
 import app.standbyclock.data.StandByDataSource
 import app.standbyclock.model.StandByMode
+import app.standbyclock.data.DemoData
+import app.standbyclock.model.AppSettings
+import app.standbyclock.model.ClockStyle
+import app.standbyclock.model.DoubleTapAction
+import app.standbyclock.model.PageSetting
+import app.standbyclock.model.PageType
+import app.standbyclock.model.WidgetStack
+import app.standbyclock.model.WidgetType
+import app.standbyclock.standby.LocalDemo
+import app.standbyclock.standby.LocalFixedTime
 import app.standbyclock.standby.LocalLastTouch
 import app.standbyclock.standby.StandByScreen
 import app.standbyclock.standby.widgets.LocalStandByData
@@ -47,6 +63,16 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     private val darkRoom = mutableStateOf(false)
     private val faceDown = mutableStateOf(false)
     private val lastTouch = mutableLongStateOf(SystemClock.elapsedRealtime())
+    /** Last time the phone was moved noticeably (wakes the night blackout). */
+    private val lastMotion = mutableLongStateOf(SystemClock.elapsedRealtime())
+    private val locked = mutableStateOf(false)
+    private val dnd = mutableStateOf(false)
+    private var lastAccel: FloatArray? = null
+
+    /** Lock state, Do Not Disturb and screen on/off changes. */
+    private val systemEvents = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = readSystemState()
+    }
 
     private lateinit var sensors: SensorManager
     /** Same mechanism phone calls use: the screen turns off while the proximity sensor is covered. */
@@ -76,22 +102,31 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
         readIntent(intent)
 
         setContent {
-            val settings by SettingsStore.settings.collectAsStateWithLifecycle()
-            val data by remember { StandByDataSource.flow(applicationContext, SettingsStore.settings) }
+            val saved by SettingsStore.settings.collectAsStateWithLifecycle()
+            val live by remember { StandByDataSource.flow(applicationContext, SettingsStore.settings) }
                 .collectAsStateWithLifecycle(StandByData())
+            val demoSpec = demo.value
+            val settings = demoSpec?.let { demoSettings(saved, it) } ?: saved
+            val data = if (demoSpec != null) remember(demoSpec) { DemoData.data(applicationContext) } else live
 
             LaunchedEffect(data.battery.charging) { onChargingChanged(data.battery.charging) }
 
             CompositionLocalProvider(
                 LocalStandByData provides data,
                 LocalLastTouch provides lastTouch.longValue,
+                LocalDemo provides (demoSpec != null),
+                LocalFixedTime provides (if (demoSpec != null) DemoData.TIME else null),
             ) {
                 StandByScreen(
                     settings = settings,
                     forceNight = forceNight.value,
                     darkRoom = darkRoom.value,
-                    blank = faceDown.value,
+                    dnd = dnd.value,
+                    locked = locked.value,
+                    faceDown = faceDown.value,
+                    lastActivity = maxOf(lastTouch.longValue, lastMotion.longValue),
                     onBrightness = ::setBrightness,
+                    onIdle = ::setLowRefresh,
                 )
             }
         }
@@ -105,12 +140,49 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     private fun readIntent(intent: Intent) {
         forceNight.value = intent.getBooleanExtra(EXTRA_NIGHT, false)
         sawLandscape = false
+        demo.value = if (intent.getBooleanExtra("demo", false)) {
+            DemoSpec(
+                page = intent.getStringExtra("page")?.let { PageType.valueOf(it) } ?: PageType.Widgets,
+                left = intent.getStringExtra("left")?.let { WidgetType.valueOf(it) } ?: WidgetType.DigitalClock,
+                right = intent.getStringExtra("right")?.let { WidgetType.valueOf(it) } ?: WidgetType.CalendarToday,
+                style = intent.getStringExtra("style")?.let { ClockStyle.valueOf(it) },
+            )
+        } else null
     }
+
+    /** Screenshot setup (debug builds): a fixed page and widgets, nothing personal, no timers. */
+    private data class DemoSpec(val page: PageType, val left: WidgetType, val right: WidgetType, val style: ClockStyle?)
+
+    private val demo = mutableStateOf<DemoSpec?>(null)
+
+    private fun demoSettings(base: AppSettings, d: DemoSpec) = base.copy(
+        pages = listOf(PageSetting(d.page)),
+        leftStack = WidgetStack(listOf(d.left), smartRotate = false),
+        rightStack = WidgetStack(listOf(d.right), smartRotate = false),
+        clockStyle = d.style ?: base.clockStyle,
+        burnInProtection = false,
+        nightBlackout = false,
+        notificationBanners = false,
+        hideDetailsWhenLocked = false,
+        doubleTap = DoubleTapAction.None,
+        city = "Lisbon",
+    )
 
     override fun onResume() {
         super.onResume()
         visible = true
         keepAwake()
+        readSystemState()
+        ContextCompat.registerReceiver(
+            this, systemEvents,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
         sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
     }
@@ -118,6 +190,7 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     override fun onPause() {
         super.onPause()
         visible = false
+        runCatching { unregisterReceiver(systemEvents) }
         sensors.unregisterListener(this)
         handler.removeCallbacks(allowSleep)
         setFaceDown(false)
@@ -177,6 +250,12 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
                 val (x, y, z) = event.values
+                // A noticeable nudge (not sensor noise) counts as activity, at most once a second.
+                lastAccel?.let { p ->
+                    val change = abs(x - p[0]) + abs(y - p[1]) + abs(z - p[2])
+                    if (change > 1.5f && t - lastMotion.longValue > 1_000) lastMotion.longValue = t
+                }
+                lastAccel = floatArrayOf(x, y, z)
                 // Hysteresis so a phone resting at an angle doesn't flicker on and off.
                 if (z < -8.5f) setFaceDown(true) else if (z > -6f) setFaceDown(false)
                 if (abs(x) > 6.5f && abs(y) < 4f) sawLandscape = true
@@ -200,6 +279,24 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private fun readSystemState() {
+        locked.value = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        dnd.value = getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
+            NotificationManager.INTERRUPTION_FILTER_ALL
+    }
+
+    /**
+     * When nothing on screen moves, let the display refresh as slowly as it can (down to 1 Hz on
+     * LTPO panels like the Pixel's) — the closest an app can get to the always-on display's
+     * low-power mode. Lifted again as soon as something animates or the screen is touched.
+     */
+    private fun setLowRefresh(idle: Boolean) {
+        // Android 15+ frame-rate hint; on adaptive-refresh panels "low" lets it drop to 1 Hz.
+        if (android.os.Build.VERSION.SDK_INT < 35) return
+        window.decorView.requestedFrameRate =
+            if (idle) View.REQUESTED_FRAME_RATE_CATEGORY_LOW else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
+    }
 
     /**
      * [level] is a slider position (0..1) like Android's own brightness slider, which is

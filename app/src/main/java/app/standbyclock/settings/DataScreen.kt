@@ -129,6 +129,10 @@ fun DataScreen(settings: AppSettings, permissions: PermissionsUi, onBack: () -> 
                 }
             }
         }
+
+        item { WorldClockSection(settings) }
+
+        item { PrivacySection(settings, permissions) }
     }
 }
 

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In-app updates (Home screen, "Updates" section) -->
+    <string name="updates_section">Оновлення</string>
+    <string name="updates_version">Версія %1$s</string>
+    <string name="updates_check">Перевірити оновлення</string>
+    <string name="updates_checking">Перевірка…</string>
+    <string name="updates_up_to_date">У вас найновіша версія</string>
+    <string name="updates_unavailable">Не вдалося перевірити оновлення: %1$s</string>
+    <string name="updates_reason_not_found">публічних випусків не знайдено</string>
+    <string name="updates_reason_rate_limited">досягнуто ліміту запитів GitHub, спробуйте пізніше</string>
+    <string name="updates_reason_network">немає з’єднання</string>
+    <string name="updates_reason_no_apk">в останньому випуску немає APK</string>
+    <string name="updates_reason_bad_response">неочікувана відповідь від GitHub</string>
+
+    <string name="updates_available">Доступна версія %1$s</string>
+    <string name="updates_available_size">Розмір: %1$s</string>
+    <string name="updates_notes_more">Показати більше</string>
+    <string name="updates_notes_less">Згорнути</string>
+    <string name="updates_action_update">Оновити</string>
+    <string name="updates_action_retry">Спробувати ще раз</string>
+    <string name="updates_release_page">Сторінка випуску</string>
+    <string name="updates_downloading_percent">Завантаження… %1$d%%</string>
+    <string name="updates_downloading">Завантаження…</string>
+    <string name="updates_installing">Встановлення…</string>
+    <string name="updates_confirm">Підтвердьте встановлення в системному вікні</string>
+    <string name="updates_installed">Оновлення встановлено</string>
+    <string name="updates_needs_permission">Дозвольте цьому застосунку встановлювати оновлення, а потім поверніться сюди.</string>
+    <string name="updates_open_settings">Відкрити налаштування</string>
+
+    <string name="updates_error_download">Не вдалося завантажити. Перевірте з’єднання і спробуйте ще раз.</string>
+    <string name="updates_error_size">Завантаження не завершилося. Спробуйте ще раз.</string>
+    <string name="updates_error_storage">Не вдалося зберегти оновлення.</string>
+    <string name="updates_error_no_space">Недостатньо вільного місця для оновлення.</string>
+    <string name="updates_error_signature">Цю копію встановлено з іншої збірки: спершу видаліть її, а потім установіть випуск.</string>
+    <string name="updates_error_aborted">Встановлення скасовано.</string>
+    <string name="updates_error_failed">Не вдалося встановити: %1$s</string>
+    <string name="updates_error_failed_plain">Не вдалося встановити.</string>
+</resources>

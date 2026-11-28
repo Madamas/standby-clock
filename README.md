@@ -3,20 +3,43 @@
 An iPhone-style StandBy mode for Android. Turn the phone sideways and it becomes a bedside
 clock with widgets. Built for (and tested on) a Pixel 9 Pro XL running Android 17.
 
+![Clock and today's calendar](docs/screenshots/01-clock-calendar.png)
+
+| | |
+| --- | --- |
+| ![Analog clock and weather](docs/screenshots/02-analog-weather.png) | ![Next event and Now playing](docs/screenshots/03-now-playing.png) |
+| ![World clock and 5-day forecast](docs/screenshots/04-world-forecast.png) | ![Battery and month calendar](docs/screenshots/09-month-battery.png) |
+| ![Big clock](docs/screenshots/05-big-clock.png) | ![Big clock, stacked style](docs/screenshots/06-big-clock-stacked.png) |
+| ![Photos page](docs/screenshots/07-photos.png) | ![Night mode](docs/screenshots/08-night.png) |
+
+<p>
+  <img src="docs/screenshots/10-settings-home.png" alt="Settings" width="320">
+  <img src="docs/screenshots/11-settings-appearance.png" alt="Appearance settings" width="320">
+</p>
+
+<sub>Screenshots use the debug build's demo mode: the time, events, weather, music and photo are made up.</sub>
+
 ## Features
 
 - **Three modes:** auto whenever the phone is landscape, auto only while charging + landscape,
-  or on demand from the Quick Settings tile / notification.
+  or on demand from the Quick Settings tile / notification (with pause and resume).
 - **Pages:** two swipeable widget stacks, a photo slideshow, and a full-screen clock
-  (bold, stacked, outline or analog).
+  (bold, stacked, outline or analog) in a choice of fonts.
 - **Widgets:** digital and analog clock, today's calendar, month calendar, next event, weather
-  now + hourly, 5-day forecast, battery, next alarm, now playing (with controls), world clock, date.
+  now + hourly (with rain alerts and air quality), 5-day forecast, battery, next alarm,
+  now playing (full-size album art, controls, wavy progress), world clock (your cities), date.
 - **Smart rotate:** stacks switch to the most useful widget, and hold Now playing while music plays.
-- **Night mode:** dim red display, automatic from the light sensor or on a schedule.
-- **Screen care:** burn-in pixel shift, perceptual brightness, dots that fade, screen off when face-down,
-  sleep on battery after a timeout.
+- **Night mode:** dim red display, automatic from the light sensor, on a schedule, or with
+  Do Not Disturb / Bedtime mode. Optionally goes fully black until touched or moved.
+- **Sunrise:** warm light that brightens the screen before your next alarm.
+- **Privacy:** event names, songs and notification text stay hidden while the phone is locked.
+- **Notification banners** (optional) for new notifications.
+- **Double-tap** to switch night mode or blank the screen.
+- **Screen care:** burn-in pixel shift, perceptual brightness, low refresh rate when idle,
+  dots that fade, screen off when face-down, sleep on battery after a timeout.
 - **Material You** colours in settings and as the default accent.
 - **English and Ukrainian**, with Android's per-app language setting.
+- **In-app updates** from this repository's releases.
 
 Weather data comes from [Open-Meteo](https://open-meteo.com/) (free, no account).
 
@@ -27,12 +50,25 @@ Download the latest `StandByClock-vX.Y.Z.apk` from
 
 ## Build
 
-Requirements: JDK 21 and the Android SDK (Android Studio installs both).
+Requirements: JDK 21+ (CI uses 25) and the Android SDK (Android Studio installs both).
 
 ```sh
-./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
-./gradlew installDebug      # install on a connected phone
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug         # install on a connected phone
+./gradlew testDebugUnitTest    # unit tests
 ```
+
+### Screenshots
+
+Debug builds can open StandBy in demo mode with made-up content and a fixed time, e.g.:
+
+```sh
+adb shell am start -n app.standbyclock/.StandByActivity --ez demo true \
+  --es page Widgets --es left DigitalClock --es right CalendarToday
+```
+
+`page` is `Widgets`, `Photos` or `BigClock`; `left`/`right` are widget names
+(see `WidgetType`); `style` picks the big clock style; `--ez force_night true` shows night mode.
 
 ## Versioning and releases
 
@@ -47,7 +83,9 @@ To release, either:
 - or push a tag yourself: `git tag v1.2.3 && git push origin v1.2.3`.
 
 The workflow builds a signed APK and publishes it as a GitHub release with generated notes.
-Every push to `main` and every pull request also runs a debug build (**CI** workflow).
+Every push to `main` and every pull request runs unit tests, lint and a debug build (**CI** workflow).
+All versions (Gradle, libraries, GitHub Actions by commit SHA, JDK, runner) are pinned;
+Dependabot proposes updates weekly.
 
 ### Signing secrets
 

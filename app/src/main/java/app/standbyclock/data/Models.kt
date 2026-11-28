@@ -37,6 +37,12 @@ data class WeatherInfo(
     val lowC: Int,
     val hours: List<WeatherHour>,
     val days: List<WeatherDay>,
+    /** Minutes until precipitation starts within the next 2 h; 0 = falling now, null = none expected. */
+    val rainInMinutes: Int? = null,
+    /** When it's falling now: minutes until it stops, if that's within the next 2 h. */
+    val rainStopsInMinutes: Int? = null,
+    /** Current European AQI (0 = clean, >100 = extremely poor); null when unknown. */
+    val aqi: Int? = null,
 )
 
 sealed interface WeatherState {
