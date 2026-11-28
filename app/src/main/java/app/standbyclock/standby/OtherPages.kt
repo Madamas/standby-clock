@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.BatteryStd
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
@@ -59,6 +57,7 @@ import app.standbyclock.standby.widgets.AnalogClock
 import app.standbyclock.standby.widgets.FitText
 import app.standbyclock.standby.widgets.LocalStandByData
 import app.standbyclock.standby.widgets.SText
+import app.standbyclock.standby.widgets.SystemBatteryIcon
 import app.standbyclock.standby.widgets.displayTitle
 import app.standbyclock.ui.theme.LocalStandByColors
 import kotlinx.coroutines.delay
@@ -209,18 +208,12 @@ fun BigClockPage(settings: AppSettings, now: LocalDateTime) {
             }
         }
 
-        Row(
-            Modifier
+        SystemBatteryIcon(
+            percent = data.battery.percent,
+            charging = data.battery.charging,
+            modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 20.dp, end = 28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                if (data.battery.charging) Icons.Outlined.BatteryChargingFull else Icons.Outlined.BatteryStd,
-                null, Modifier.size(22.dp), tint = c.textTertiary,
-            )
-            Spacer(Modifier.width(6.dp))
-            SText("${data.battery.percent}%", 17.sp, c.textTertiary)
-        }
+        )
     }
 }
