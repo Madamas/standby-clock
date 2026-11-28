@@ -78,7 +78,8 @@ jobs:
           if [ -z "$SIGNING_KEYSTORE_BASE64" ]; then
             echo "::error::Secret SIGNING_KEYSTORE_BASE64 is missing"; exit 1
           fi
-          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Strip any whitespace/line endings a copy-paste may have added.
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/release.jks"
 
       - name: Build signed release APK
         env:
