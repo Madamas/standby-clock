@@ -34,6 +34,7 @@
     <string name="updates_error_no_space">Недостатньо вільного місця для оновлення.</string>
     <string name="updates_error_signature">Цю копію встановлено з іншої збірки: спершу видаліть її, а потім установіть випуск.</string>
     <string name="updates_error_aborted">Встановлення скасовано.</string>
+    <string name="updates_error_blocked">Android заблокував оновлення (Google Play Protect зупиняє деякі встановлені вручну застосунки з доступом до сповіщень). Встановіть його з комп’ютера через adb: див. розділ Install у README проєкту на GitHub.</string>
     <string name="updates_error_failed">Не вдалося встановити: %1$s</string>
     <string name="updates_error_failed_plain">Не вдалося встановити.</string>
 </resources>

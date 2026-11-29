@@ -34,6 +34,7 @@
     <string name="updates_error_no_space">Not enough free space for the update.</string>
     <string name="updates_error_signature">This copy was installed from a different build; uninstall it first, then install the release.</string>
     <string name="updates_error_aborted">Installation was cancelled.</string>
+    <string name="updates_error_blocked">Android blocked the update (Google Play Protect stops some sideloaded apps that use notification access). Install it from a computer with adb instead: see Install in the project's README on GitHub.</string>
     <string name="updates_error_failed">Installation failed: %1$s</string>
     <string name="updates_error_failed_plain">Installation failed.</string>
 </resources>

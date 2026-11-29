@@ -33,6 +33,8 @@ enum class InstallError {
     Aborted,
     /** Not enough space on the device. */
     NoSpace,
+    /** Android refused the install, e.g. Play Protect blocks sideloaded apps with notification access. */
+    Blocked,
     /** Any other installer failure; the system's message goes in the detail. */
     Failed,
 }
@@ -197,6 +199,7 @@ object UpdateInstaller {
             status == PackageInstaller.STATUS_FAILURE_CONFLICT -> InstallError.Signature
             status == PackageInstaller.STATUS_FAILURE_ABORTED -> InstallError.Aborted
             status == PackageInstaller.STATUS_FAILURE_STORAGE -> InstallError.NoSpace
+            status == PackageInstaller.STATUS_FAILURE_BLOCKED -> InstallError.Blocked
             else -> InstallError.Failed
         }
     }

@@ -63,8 +63,60 @@ Settings → Weather, calendar & units.
 
 ## Install
 
-Download the latest `StandByClock-vX.Y.Z.apk` from
-[Releases](../../releases) and open it on the phone (allow installing from your browser/files app).
+Get `StandByClock-vX.Y.Z.apk` from [Releases](../../releases/latest).
+
+### On the phone
+
+Open the APK from your browser or Files app and allow installing unknown apps when asked.
+If Google Play Protect offers to scan the app, **Scan app** is fine: it sends the APK to Google
+for checking.
+
+Some phones refuse with **"Install unsuccessful"** (or "App not installed") and no way to continue. That's Play Protect's
+[enhanced fraud protection](https://developers.google.com/android/play-protect/warning-dev-guidance):
+it blocks apps installed from a browser, messaging app or file manager when they ask for
+sensitive permissions, and StandBy Clock asks for notification access (for Now playing and
+notification banners). Install it from a computer with adb instead (below). Installs over adb
+aren't blocked.
+
+### From a computer with adb
+
+1. **Get adb**, part of Google's
+   [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools):
+   - **macOS:** `brew install --cask android-platform-tools`, or download the zip and unpack it.
+   - **Linux:** your distribution's package (`sudo apt install adb` on Debian/Ubuntu,
+     `sudo dnf install android-tools` on Fedora, `sudo pacman -S android-tools` on Arch), or the zip.
+   - **Windows:** `winget install Google.PlatformTools`, or download the zip and unpack it
+     (then run `.db.exe` from that folder).
+2. **Turn on USB debugging** on the phone: Settings → About phone → tap **Build number** seven
+   times, then Settings → System → Developer options → **USB debugging**.
+3. **Connect the phone** by USB, run `adb devices` and accept the "Allow USB debugging?" prompt
+   on the phone. The phone should then be listed as `device`.
+4. **Install** (the same command updates an existing copy and keeps its settings):
+
+   macOS / Linux:
+
+   ```sh
+   adb install -r ~/Downloads/StandByClock-vX.Y.Z.apk
+   ```
+
+   Windows (PowerShell):
+
+   ```powershell
+   adb install -r "$env:USERPROFILE\Downloads\StandByClock-vX.Y.Z.apk"
+   ```
+
+   No cable? On Android 11 and later, Developer options → **Wireless debugging** → **Pair device
+   with pairing code**, then on the computer `adb pair IP:PORT` (enter the code) and
+   `adb connect IP:PORT` with the address shown on that screen.
+
+If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed copy was signed with a different
+key (for example a debug build). Uninstall it first with `adb uninstall app.standbyclock`;
+this removes its settings.
+
+### Updates
+
+Settings → **Updates** checks this repository's releases and installs new versions in the app.
+If Android blocks that install too, the app says so: update with the adb command above instead.
 
 ## Build
 

@@ -215,6 +215,7 @@ private fun errorText(failed: InstallState.Failed): String = when (failed.error)
     InstallError.NoSpace -> stringResource(R.string.updates_error_no_space)
     InstallError.Signature -> stringResource(R.string.updates_error_signature)
     InstallError.Aborted -> stringResource(R.string.updates_error_aborted)
+    InstallError.Blocked -> stringResource(R.string.updates_error_blocked)
     InstallError.Failed -> failed.detail?.takeIf { it.isNotBlank() }
         ?.let { stringResource(R.string.updates_error_failed, it) }
         ?: stringResource(R.string.updates_error_failed_plain)
