@@ -116,7 +116,9 @@ this removes its settings.
 ### Updates
 
 Settings → **Updates** checks this repository's releases and installs new versions in the app.
-If Android blocks that install too, the app says so: update with the adb command above instead.
+On a Pixel 9 Pro XL (Android 17) where Play Protect blocked the first install from the Files app,
+in-app updates still installed fine, so adb is only needed once. If Android does block an update,
+the app says so: update with the adb command above instead.
 
 ## Build
 
