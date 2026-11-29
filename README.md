@@ -61,6 +61,55 @@ clock with widgets. Built for (and tested on) a Pixel 9 Pro XL running Android 1
 The app credits Open-Meteo on every widget that shows its data and links all sources under
 Settings → Weather, calendar & units.
 
+## Permissions
+
+Everything except "Display over other apps" is optional: skip one and only the feature that uses it
+goes away. All of them can be granted later from Settings → Permissions in the app.
+
+| Permission | Used for | Needed? |
+| --- | --- | --- |
+| Display over other apps (`SYSTEM_ALERT_WINDOW`) | Opening StandBy by itself when the phone turns sideways | Auto modes only |
+| Notifications (`POST_NOTIFICATIONS`) | The StandBy notice with Show now / Pause | Recommended |
+| Notification access (notification listener service) | Now playing (Android only shares the playing track with these apps) and notification banners | Optional |
+| Usage access (`PACKAGE_USAGE_STATS`) | "Don't start over these apps": which app is on screen | Only with that list |
+| Calendar (`READ_CALENDAR`) | Calendar widgets | Optional |
+| Approximate location (`ACCESS_COARSE_LOCATION`) | Local weather (or type a city instead) | Optional |
+| Photos (`READ_MEDIA_IMAGES`) | Photos page from a phone album (not needed for Immich) | Optional |
+| Unrestricted battery (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) | Keeps Android from stopping auto-start in the background | Recommended |
+| Install unknown apps (`REQUEST_INSTALL_PACKAGES`) | In-app updates from this repository's releases | Only for updates |
+| Internet, foreground service, start at boot, wake lock | Weather, Immich and updates; watching for sideways in the background; face-down screen off | Granted automatically |
+
+The app has no accounts, analytics or ads. Its only network requests are weather and city search
+(Open-Meteo), your own Immich server, update checks (GitHub), and album art when a music app
+gives a web link for it.
+
+### Why Play Protect may block the install
+
+Google Play Protect's
+[enhanced fraud protection](https://developers.google.com/android/play-protect/warning-dev-guidance)
+blocks apps that are installed from an "internet sideloading source" (a browser, messaging app or
+file manager) and use permissions often abused by fraud apps. Google names four:
+
+| Permission | StandBy Clock |
+| --- | --- |
+| Read SMS (`READ_SMS`) | not used |
+| Receive SMS (`RECEIVE_SMS`) | not used |
+| Notification listener (`BIND_NOTIFICATION_LISTENER_SERVICE`) | **used** for Now playing and notification banners |
+| Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | not used |
+
+The check looks at what the app *declares*, so it applies even if you never turn on notification
+access. Google doesn't publish the exact rules: whether a phone blocks depends on the country
+and rollout (the Android emulator, for example, only recommends a scan), and the list may change.
+The other permissions above (display over other apps, usage access, install unknown apps) are
+sensitive too but aren't on Google's list, and haven't caused a block on their own as far as we know.
+
+What this means in practice:
+
+- **A fresh install** may be blocked on the phone with no way to continue: install over adb (below).
+- **In-app updates** have still installed fine on a phone that blocked the first install.
+- **Scan app** in the Play Protect prompt is a malware check. It clears the "hasn't seen this app"
+  prompt but doesn't lift this block.
+
 ## Install
 
 Get `StandByClock-vX.Y.Z.apk` from [Releases](../../releases/latest).
@@ -75,7 +124,8 @@ Some phones refuse with **"Install unsuccessful"** (or "App not installed") and 
 [enhanced fraud protection](https://developers.google.com/android/play-protect/warning-dev-guidance):
 it blocks apps installed from a browser, messaging app or file manager when they ask for
 sensitive permissions, and StandBy Clock asks for notification access (for Now playing and
-notification banners). Install it from a computer with adb instead (below). Installs over adb
+notification banners; see [Why Play Protect may block the install](#why-play-protect-may-block-the-install)).
+Install it from a computer with adb instead (below). Installs over adb
 aren't blocked.
 
 ### From a computer with adb
