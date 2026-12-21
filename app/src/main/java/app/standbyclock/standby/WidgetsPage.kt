@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,16 +84,15 @@ fun WidgetsPage(
     editing: StackSide?,
     onEdit: (StackSide?) -> Unit,
 ) {
-    Row(
-        Modifier
+    Layout(
+        modifier = Modifier
             .fillMaxSize()
             // Keep the stacks (and their dots) clear of the camera hole.
             .windowInsetsPadding(WindowInsets.displayCutout)
             .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+        content = {
         StackSide.entries.forEach { side ->
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            Box(Modifier.fillMaxSize()) {
                 if (editing == side) {
                     StackEditor(side, settings.stack(side), onDone = { onEdit(null) })
                 } else {
@@ -104,6 +104,24 @@ fun WidgetsPage(
                         onLongPress = { onEdit(side) },
                     )
                 }
+            }
+        }
+        },
+    ) { children, constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val vertical = h > w
+        val gap = 16.dp.roundToPx().coerceAtMost(if (vertical) h else w)
+        val available = (if (vertical) h else w) - gap
+        val first = available / 2
+        val placeables = children.mapIndexed { index, child ->
+            val size = if (index == 0) first else available - first
+            child.measure(if (vertical) Constraints.fixed(w, size) else Constraints.fixed(size, h))
+        }
+        layout(w, h) {
+            placeables.forEachIndexed { index, child ->
+                val offset = if (index == 0) 0 else first + gap
+                child.placeRelative(if (vertical) 0 else offset, if (vertical) offset else 0)
             }
         }
     }
@@ -135,7 +153,7 @@ private fun StackView(
             val data = LocalStandByData.current
             val lastTouch by rememberUpdatedState(LocalLastTouch.current)
             val target = stack.widgets.indexOf(suggestWidget(stack.widgets, data, now))
-            var first by remember { mutableStateOf(true) }
+            var first by rememberSaveable { mutableStateOf(true) }
             LaunchedEffect(target) {
                 if (target < 0) return@LaunchedEffect
                 val music = stack.widgets[target] == WidgetType.NowPlaying
@@ -220,7 +238,7 @@ internal fun suggestWidget(widgets: List<WidgetType>, data: StandByData, now: Lo
 private fun StackEditor(side: StackSide, stack: WidgetStack, onDone: () -> Unit) {
     val c = LocalStandByColors.current
     fun save(s: WidgetStack) = SettingsStore.update { it.withStack(side, s) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val available = WidgetType.entries - stack.widgets.toSet()
 
     Column(

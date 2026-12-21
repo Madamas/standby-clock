@@ -22,6 +22,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import app.standbyclock.posture.FoldBounds
+import app.standbyclock.posture.safePane
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,7 +92,7 @@ private const val CHROME_MS = 5_000L
  * burn-in shifting and brightness applied on top.
  */
 @Composable
-fun StandByScreen(
+internal fun StandByScreen(
     settings: AppSettings,
     forceNight: Boolean,
     darkRoom: Boolean,
@@ -98,6 +104,7 @@ fun StandByScreen(
     onBrightness: (Float) -> Unit,
     /** true when nothing animates, so the display may slow its refresh rate. */
     onIdle: (Boolean) -> Unit,
+    fold: FoldBounds? = null,
 ) {
     val now by rememberNow()
     val tick = now // read here so this scope re-checks timers every second
@@ -112,8 +119,8 @@ fun StandByScreen(
     }
 
     // Double-tap can flip night mode for this session, or blank the screen until the next touch.
-    var nightOverride by remember { mutableStateOf<Boolean?>(null) }
-    var blankedAt by remember { mutableLongStateOf(0L) }
+    var nightOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var blankedAt by rememberSaveable { mutableLongStateOf(0L) }
     val autoNight = when (settings.nightMode) {
         NightMode.Off -> false
         NightMode.Automatic -> darkRoom
@@ -134,7 +141,7 @@ fun StandByScreen(
         settings.clockFont.deviceFamily?.let { FontFamily(Font(DeviceFontFamilyName(it), FontWeight.Bold), Font(DeviceFontFamilyName(it), FontWeight.Light, )) }
     }
     val pages = settings.pages.filter { it.enabled }.map { it.type }.ifEmpty { listOf(PageType.BigClock) }
-    var editing by remember { mutableStateOf<StackSide?>(null) }
+    var editing by rememberSaveable { mutableStateOf<StackSide?>(null) }
     var recentlyTouched by remember { mutableStateOf(true) }
     LaunchedEffect(lastTouch) {
         recentlyTouched = true
@@ -199,6 +206,7 @@ fun StandByScreen(
                     }
                 },
         ) {
+            Box(Modifier.fillMaxSize().then(if (fold != null) Modifier.safeFoldPane(fold).clipToBounds() else Modifier)) {
             val pager = rememberPagerState { pages.size }
             val shift = if (settings.burnInProtection && editing == null) burnInShift(now) else IntOffset.Zero
             HorizontalPager(
@@ -228,6 +236,8 @@ fun StandByScreen(
             }
             banner?.takeIf { !dark }?.let {
                 NotificationBannerView(it, hidePrivate, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
+            }
+
             }
 
             // Face-down, blanked by double-tap, or the night blackout: draw nothing (on OLED,
@@ -320,4 +330,13 @@ internal fun isNightBySchedule(settings: AppSettings, time: LocalTime): Boolean 
     val start = settings.nightStart
     val end = settings.nightEnd
     return if (start <= end) time >= start && time < end else time >= start || time < end
+}
+
+/** Constrain the existing pager to one safe pane without recreating its state. */
+private fun Modifier.safeFoldPane(fold: FoldBounds?) = layout { measurable, constraints ->
+    val pane = safePane(constraints.maxWidth, constraints.maxHeight, fold)
+    val child = measurable.measure(Constraints.fixed(pane.width, pane.height))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        child.place(pane.left, pane.top)
+    }
 }

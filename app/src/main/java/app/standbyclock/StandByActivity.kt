@@ -1,6 +1,19 @@
 package app.standbyclock
 
 import android.app.KeyguardManager
+import android.content.pm.ActivityInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import app.standbyclock.posture.StandByPolicy
+import app.standbyclock.posture.PostureDiagnostics
+import app.standbyclock.posture.applyDisplayOrientation
+import app.standbyclock.posture.halfOpened
+import app.standbyclock.posture.safeBounds
+import app.standbyclock.data.BatterySource
+import kotlinx.coroutines.launch
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -59,6 +72,9 @@ import kotlin.math.exp
  */
 class StandByActivity : ComponentActivity(), SensorEventListener {
 
+    private val diagnostics by lazy { PostureDiagnostics(this, "activity") }
+    private val foldingFeature = mutableStateOf<FoldingFeature?>(null)
+    private var transitionUntil = 0L
     private val forceNight = mutableStateOf(false)
     private val darkRoom = mutableStateOf(false)
     private val faceDown = mutableStateOf(false)
@@ -85,9 +101,12 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     private var darkSince = 0L
     private var brightSince = 0L
     private var charging: Boolean? = null
+    private var sleepDeadline = 0L
+    private var restoringSleep = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyDisplayOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
         enableEdgeToEdge()
         sensors = getSystemService(SensorManager::class.java)
         val power = getSystemService(PowerManager::class.java)
@@ -100,6 +119,35 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         readIntent(intent)
+        savedInstanceState?.let { state ->
+            lastTouch.longValue = state.getLong("lastTouch", lastTouch.longValue)
+            lastMotion.longValue = state.getLong("lastMotion", lastMotion.longValue)
+            sawLandscape = state.getBoolean("sawLandscape")
+            darkRoom.value = state.getBoolean("darkRoom")
+            sleepDeadline = state.getLong("sleepDeadline")
+            restoringSleep = sleepDeadline > 0L
+            if (demo.value == null) charging = BatterySource.isCharging(this)
+        }
+        readSystemState()
+        diagnostics.sensors(sensors)
+        diagnostics.event("create display=${display?.displayId} rotation=${display?.rotation} restored=${savedInstanceState != null}")
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WindowInfoTracker.getOrCreate(this@StandByActivity)
+                    .windowLayoutInfo(this@StandByActivity)
+                    .collect { info ->
+                        val next = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                        if (next != foldingFeature.value) {
+                            transitionUntil = SystemClock.elapsedRealtime() + 2_000
+                            portraitSince = 0L
+                            lastAccel = null
+                            setFaceDown(false)
+                        }
+                        foldingFeature.value = next
+                        diagnostics.event("fold=$next display=${display?.displayId} rotation=${display?.rotation} window=${resources.configuration.screenWidthDp}x${resources.configuration.screenHeightDp}dp")
+                    }
+            }
+        }
 
         setContent {
             val saved by SettingsStore.settings.collectAsStateWithLifecycle()
@@ -109,7 +157,9 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
             val settings = demoSpec?.let { demoSettings(saved, it) } ?: saved
             val data = if (demoSpec != null) remember(demoSpec) { DemoData.data(applicationContext) } else live
 
-            LaunchedEffect(data.battery.charging) { onChargingChanged(data.battery.charging) }
+            LaunchedEffect(data.battery.charging) {
+                onChargingChanged(if (demoSpec != null) data.battery.charging else BatterySource.isCharging(this@StandByActivity))
+            }
 
             CompositionLocalProvider(
                 LocalStandByData provides data,
@@ -127,6 +177,7 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
                     lastActivity = maxOf(lastTouch.longValue, lastMotion.longValue),
                     onBrightness = ::setBrightness,
                     onIdle = ::setLowRefresh,
+                    fold = foldingFeature.value?.safeBounds(),
                 )
             }
         }
@@ -134,6 +185,8 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        portraitSince = 0L
         readIntent(intent)
     }
 
@@ -168,10 +221,23 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
         city = "Lisbon",
     )
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putLong("lastTouch", lastTouch.longValue)
+        outState.putLong("lastMotion", lastMotion.longValue)
+        outState.putBoolean("sawLandscape", sawLandscape)
+        outState.putBoolean("darkRoom", darkRoom.value)
+        outState.putLong("sleepDeadline", sleepDeadline)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         visible = true
-        keepAwake()
+        pauseGraceUntil = 0L
+        applyDisplayOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+        diagnostics.event("resume display=${display?.displayId} rotation=${display?.rotation}")
+        keepAwake(resetTimer = !restoringSleep)
+        restoringSleep = false
         readSystemState()
         ContextCompat.registerReceiver(
             this, systemEvents,
@@ -184,16 +250,28 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        diagnostics.registerHinge(sensors, this)
         sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     override fun onPause() {
         super.onPause()
         visible = false
+        pauseGraceUntil = if (isFinishing) 0L else SystemClock.elapsedRealtime() + 2_000L
+        diagnostics.event("pause finishing=$isFinishing changing=$isChangingConfigurations")
+        portraitSince = 0L
+        lastAccel = null
         runCatching { unregisterReceiver(systemEvents) }
         sensors.unregisterListener(this)
         handler.removeCallbacks(allowSleep)
         setFaceDown(false)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(allowSleep)
+        if (proximityLock?.isHeld == true) proximityLock?.release()
+        diagnostics.event("destroy finishing=$isFinishing changing=$isChangingConfigurations")
+        super.onDestroy()
     }
 
     /**
@@ -226,17 +304,23 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
     }
 
     /** Keeps the screen on; on battery, hands control back to the system timeout after the chosen time. */
-    private fun keepAwake() {
+    private fun keepAwake(resetTimer: Boolean = true) {
         if (faceDown.value && (proximityLock == null || charging == false)) return
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         handler.removeCallbacks(allowSleep)
         val minutes = SettingsStore.settings.value.batterySleepMinutes
-        if (charging == false && minutes != null) handler.postDelayed(allowSleep, minutes * 60_000L)
+        if (charging == false && minutes != null) {
+            val now = SystemClock.elapsedRealtime()
+            if (resetTimer || sleepDeadline == 0L) sleepDeadline = now + minutes * 60_000L
+            if (sleepDeadline <= now) allowSleep.run()
+            else handler.postDelayed(allowSleep, sleepDeadline - now)
+        } else sleepDeadline = 0L
     }
 
     private fun onChargingChanged(now: Boolean) {
         val was = charging
         charging = now
+        if (was == now) return
         // In "charging + landscape" mode, unplugging ends StandBy, like on iPhone.
         if (was == true && !now && SettingsStore.settings.value.mode == StandByMode.AutoCharging) {
             finish()
@@ -257,10 +341,20 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
                 }
                 lastAccel = floatArrayOf(x, y, z)
                 // Hysteresis so a phone resting at an angle doesn't flicker on and off.
+                val suppress = StandByPolicy.suppressPhysicalExit(
+                    foldingFeature.value?.halfOpened == true, t < transitionUntil,
+                )
+                diagnostics.sample(x, y, z, "suppressExit=$suppress visible=$visible")
+                if (suppress) {
+                    portraitSince = 0L
+                    sawLandscape = false
+                    setFaceDown(false)
+                    return
+                }
                 val faceDownOff = SettingsStore.settings.value.faceDownScreenOff
                 if (z < -8.5f && faceDownOff) setFaceDown(true) else if (z > -6f || !faceDownOff) setFaceDown(false)
-                if (abs(x) > 6.5f && abs(y) < 4f) sawLandscape = true
-                val portrait = abs(y) > 7f && abs(x) < 4f
+                if (StandByPolicy.sawLandscape(x, y)) sawLandscape = true
+                val portrait = StandByPolicy.isPortrait(x, y)
                 if (portrait && sawLandscape) {
                     if (portraitSince == 0L) portraitSince = t
                     if (t - portraitSince > 1_000) finish()
@@ -268,6 +362,7 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
                     portraitSince = 0L
                 }
             }
+            Sensor.TYPE_HINGE_ANGLE -> diagnostics.hinge(event.values[0])
             Sensor.TYPE_LIGHT -> {
                 val lux = event.values[0]
                 // Hysteresis: needs ~8 s of darkness (or light) before switching.
@@ -319,6 +414,10 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
         /** True while StandBy is on screen; the background service checks it before launching. */
         @Volatile var visible = false
             private set
+
+        @Volatile private var pauseGraceUntil = 0L
+        internal val launchBlocked: Boolean
+            get() = visible || SystemClock.elapsedRealtime() < pauseGraceUntil
 
         fun intent(context: Context, night: Boolean = false): Intent =
             Intent(context, StandByActivity::class.java)

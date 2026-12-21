@@ -36,7 +36,8 @@ import app.standbyclock.model.StartTrigger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
+import app.standbyclock.posture.StandByPolicy
+import app.standbyclock.posture.PostureDiagnostics
 
 /**
  * Runs in the background while an auto mode is on (or the notification is wanted).
@@ -50,6 +51,7 @@ class StandByService : LifecycleService(), SensorEventListener {
     private var registered: Sensor? = null
     private var pauseTimer: Job? = null
 
+    private val diagnostics by lazy { PostureDiagnostics(this, "service") }
     private var landscapeSince = 0L
     /** Becomes false after a launch; re-armed once the phone leaves landscape (or the user wakes it). */
     private var armed = true
@@ -57,7 +59,7 @@ class StandByService : LifecycleService(), SensorEventListener {
 
     private val events = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_ON && !StandByActivity.visible &&
+            if (intent.action == Intent.ACTION_SCREEN_ON && !StandByActivity.launchBlocked &&
                 SystemClock.elapsedRealtime() - launchedAt > 5_000
             ) {
                 // The user woke the phone themselves: let a sideways phone open StandBy again.
@@ -72,6 +74,7 @@ class StandByService : LifecycleService(), SensorEventListener {
         super.onCreate()
         sensors = getSystemService(SensorManager::class.java)
         power = getSystemService(PowerManager::class.java)
+        diagnostics.sensors(sensors)
         createChannel(this)
         startInForeground(SettingsStore.settings.value)
 
@@ -107,6 +110,8 @@ class StandByService : LifecycleService(), SensorEventListener {
     /** The app language changed (or the system one): redo the channel name and notification text. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        landscapeSince = 0L
+        diagnostics.event("configuration changed: ${newConfig.screenWidthDp}x${newConfig.screenHeightDp}dp")
         createChannel(this)
         notificationManager().notify(NOTIFICATION_ID, buildNotification(this, SettingsStore.settings.value))
     }
@@ -153,21 +158,32 @@ class StandByService : LifecycleService(), SensorEventListener {
         landscapeSince = 0L
         if (sensor != null) {
             val latencyUs = if (screenOn) 0 else 1_000_000
-            sensors.registerListener(this, sensor, 200_000, latencyUs)
+            if (!sensors.registerListener(this, sensor, 200_000, latencyUs)) registered = null
+            if (screenOn && registered != null) diagnostics.registerHinge(sensors, this)
         }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (event.sensor.type == Sensor.TYPE_HINGE_ANGLE) {
+            diagnostics.hinge(event.values[0])
+            return
+        }
+        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER || event.sensor != registered) return
         val (x, y, z) = event.values
         val now = SystemClock.elapsedRealtime()
         // Sideways and roughly upright (on a stand or leaning), not flat on a table.
-        val landscape = abs(x) > 6.5f && abs(y) < 4f && abs(z) < 7f
+        val landscape = StandByPolicy.canStart(x, y, z)
+        diagnostics.sample(x, y, z, "eligible=$landscape armed=$armed blocked=${StandByActivity.launchBlocked}")
         if (!landscape) {
             landscapeSince = 0L
-            if (abs(y) > 7f || abs(z) > 8.5f) armed = true // picked up or laid flat
+            if (StandByPolicy.canRearm(y, z)) armed = true // picked up or laid flat
             return
         }
-        if (!armed || StandByActivity.visible) return
+        if (StandByActivity.launchBlocked) {
+            landscapeSince = 0L
+            return
+        }
+        if (!armed) return
         if (landscapeSince == 0L) landscapeSince = now
         val s = SettingsStore.settings.value
         if (now - landscapeSince >= s.holdSeconds * 1_000L) {
@@ -178,6 +194,7 @@ class StandByService : LifecycleService(), SensorEventListener {
             armed = false
             launchedAt = now
             try {
+                diagnostics.event("launch requested")
                 StandByActivity.start(this)
             } catch (e: Exception) {
                 // Most likely "Display over other apps" isn't allowed.
